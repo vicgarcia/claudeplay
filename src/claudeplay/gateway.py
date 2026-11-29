@@ -16,7 +16,7 @@ from fastmcp.client.transports import StdioTransport
 from fastmcp.server import create_proxy
 from fastmcp.server.middleware import Middleware, MiddlewareContext
 
-from . import config, toolkit
+from . import config, guides, toolkit
 
 log = logging.getLogger('claudeplay.gateway')
 
@@ -187,7 +187,9 @@ def build(
     tk = tk or toolkit.Toolkit()
     proxies: dict[str, FastMCP] = {}
     backend_instructions: dict[str, str] = {}
-    taken = tuple(e.name for e in tk.entries())
+    # claudeplay's own tools: read_guide, while there are guides to read
+    own = (guides.TOOL_NAME,) if tk.guides and not raw else ()
+    taken = tuple(e.name for e in tk.entries()) + own
 
     def learned(name: str, text: str) -> None:
         backend_instructions[name] = text
@@ -213,7 +215,12 @@ def build(
         middleware=[*extra_middleware, ToolLogMiddleware()],
     )
     if not raw:
-        gw.add_transform(toolkit.Catalog(tk.entries(), tk.passthrough(), tuple(tk.servers)))
+        for problem in tk.guide_problems:
+            log.warning('guide %s', problem)
+        if own:
+            gw.add_tool(guides.tool(tk.guides))
+            log.info('%d guides: %s', len(tk.guides), ', '.join(g.name for g in tk.guides))
+        gw.add_transform(toolkit.Catalog(tk.entries(), tk.passthrough(), tuple(tk.servers), own=own))
 
     for server in cfg.servers:
         if not server.enabled:

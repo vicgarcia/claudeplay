@@ -75,7 +75,11 @@ The results go to `status.json`, written atomically. The tray reads that file, w
 - **Listing:** keeps the listed tools, and every tool of an `expose_all` server, then uses `Tool.from_tool` to apply whatever `toolkit.yaml` sets: a new name or description, an appended description, annotations (layered over the backend's own), and argument changes. Anything not set passes through.
 - **Calling:** maps the public name back to the mounted name. A backend's own prefixed names fail here as unknown, so hiding a tool also makes it uncallable.
 
-It also returns nothing for resources and prompts. See [Toolkit](toolkit.md) for how to use it.
+It also returns nothing for resources and prompts. claudeplay's own tools, which today is only `read_guide`, pass through it unchanged and are listed first. See [Toolkit](toolkit.md) for how to use it.
+
+## Guides
+
+`guides.py` reads `guides/` next to `toolkit.yaml` when the gateway starts: each `<name>.md` with a valid yaml block becomes one entry in `read_guide`'s description and one value of its `name` enum. A file that can't be used is skipped with a warning in the log that names the file and the problem. The tool looks a name up in that list, never building a path from Claude's input, and reads the file again on each call, so the text can change without a restart. Without any guides the tool isn't registered at all, and `--raw` leaves it out.
 
 ## Sign-in
 

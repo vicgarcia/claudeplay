@@ -6,7 +6,7 @@ import secrets
 import sys
 from pathlib import Path
 
-from . import config, logs, toolkit
+from . import config, guides, logs, toolkit
 
 
 LOOPBACK = {'127.0.0.1', 'localhost', '::1'}
@@ -71,6 +71,17 @@ def cmd_check(args: argparse.Namespace) -> int:
             print(f'  {server.name}: ok, {listed}')
         except config.ConfigError as e:
             print(f'  {server.name}: {e}, {listed}')
+    folder = config.guides_path(path)
+    if not tk.guides and not tk.guide_problems:
+        print(f'guides:   {folder} (none, so read_guide is not offered)')
+        return 0
+    print(f'guides:   {folder}')
+    for guide in tk.guides:
+        long = len(guide.description) > guides.LONG_DESCRIPTION
+        note = f', but its description is over {guides.LONG_DESCRIPTION} characters and every description is always in context' if long else ''
+        print(f'  {guide.name}: ok{note}')
+    for problem in tk.guide_problems:
+        print(f'  {problem}')
     return 0
 
 
