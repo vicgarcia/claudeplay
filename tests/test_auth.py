@@ -1,5 +1,4 @@
 import asyncio
-import socket
 
 import httpx2
 import pytest
@@ -10,7 +9,7 @@ from fastmcp.server.middleware import AuthMiddleware
 
 from claudeplay import auth, config, gateway
 
-from conftest import fake
+from conftest import fake, free_port
 
 ME = 4242
 STRANGER = 9999
@@ -25,12 +24,6 @@ class StubGithub(TokenVerifier):
             return None
         uid = token[3:]
         return AccessToken(token=token, client_id=uid, scopes=['read:user'], subject=uid, claims={'sub': uid})
-
-
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(('127.0.0.1', 0))
-        return s.getsockname()[1]
 
 
 def token(uid: int) -> AccessToken:

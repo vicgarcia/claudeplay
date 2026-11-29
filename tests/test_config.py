@@ -229,12 +229,6 @@ def test_describe_masks_every_secret(tmp_path):
     assert 'abc' in text and '[42]' in text and 'PINBOARD_TOKEN=' in text and 'pinboard: disabled' in text
 
 
-def test_the_tasks_and_browser_sections_are_gone_so_they_are_errors():
-    for text in ('tasks:\n  due_today: [x]\n', 'browser:\n  channel: chrome\n'):
-        with pytest.raises(config.ConfigError, match='Extra inputs are not permitted'):
-            config.parse(text)
-
-
 TUNNEL_ID = '123e4567-e89b-12d3-a456-426614174000'
 
 

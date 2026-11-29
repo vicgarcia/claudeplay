@@ -154,4 +154,4 @@ Add `--raw` after `serve` to see every backend tool under its internal name, wit
 uv run --extra test python -m pytest
 ```
 
-They take a minute or two, because many start real gateways.
+They take under a minute, though many start real gateways and backends.

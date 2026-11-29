@@ -8,13 +8,7 @@ import pytest
 from claudeplay import config, supervisor, winutil
 from claudeplay.supervisor import Supervisor
 
-from conftest import FAKE_SERVER
-
-
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(('127.0.0.1', 0))
-        return s.getsockname()[1]
+from conftest import FAKE_SERVER, free_port
 
 
 def write_config(tmp_path, port: int):
@@ -50,6 +44,10 @@ def test_start_reports_running_then_stop_frees_the_port(sup):
     assert sup.state() == supervisor.STOPPED
     sup.start()
     assert sup.state() in (supervisor.STARTING, supervisor.RUNNING)
+    # starting again is a no-op
+    pid = sup._proc.pid
+    sup.start()
+    assert sup._proc.pid == pid
     assert wait_for(lambda: sup.state() == supervisor.RUNNING), sup.state()
     servers = sup.servers()
     assert servers['a']['state'] == 'ok' and servers['off']['state'] == 'disabled'
@@ -60,24 +58,9 @@ def test_start_reports_running_then_stop_frees_the_port(sup):
     assert wait_for(lambda: not winutil.port_in_use(sup.cfg.host, sup.cfg.port), 10)
 
 
-def test_start_is_idempotent(sup):
-    sup.start()
-    pid = sup._proc.pid
-    sup.start()
-    assert sup._proc.pid == pid
-
-
-def test_stop_is_immediate(sup):
-    sup.start()
-    assert wait_for(lambda: sup.state() == supervisor.RUNNING)
-    sup.stop()
-    assert sup.state() == supervisor.STOPPED
-    assert wait_for(lambda: not winutil.port_in_use(sup.cfg.host, sup.cfg.port), 10)
-
-
 def test_unexpected_exit_is_reported_as_crashed(sup):
     sup.start()
-    assert wait_for(lambda: sup.state() == supervisor.RUNNING)
+    assert wait_for(lambda: sup.state() == supervisor.RUNNING), (sup.state(), sup.servers())
     Supervisor.kill_tree(sup._proc.pid)
     assert wait_for(lambda: sup.state() == supervisor.CRASHED, 10)
 
@@ -169,25 +152,12 @@ def test_a_big_tunnel_log_is_moved_aside_on_start_and_a_small_one_is_kept(tmp_pa
     Supervisor.rotate_tunnel_log(log_file)
 
 
-def test_tunnel_starts_with_the_gateway_and_stop_takes_both(tmp_path, monkeypatch):
+def test_tunnel_starts_with_the_gateway_is_restarted_when_it_dies_and_stops_with_it(tmp_path, monkeypatch):
     s = tunnel_sup(tmp_path, monkeypatch)
     try:
         assert s.tunnel_state() == supervisor.TUNNEL_OFF
         s.start()
         assert s.tunnel_state() == supervisor.TUNNEL_UP
-        tunnel_pid = s._tunnel.pid
-        assert wait_for(lambda: s.state() == supervisor.RUNNING), s.state()
-        s.stop()
-        assert s.tunnel_state() == supervisor.TUNNEL_OFF and s.state() == supervisor.STOPPED
-        assert wait_for(lambda: not winutil.pid_alive(tunnel_pid), 10)
-    finally:
-        s.stop()
-
-
-def test_dead_tunnel_degrades_and_is_restarted(tmp_path, monkeypatch):
-    s = tunnel_sup(tmp_path, monkeypatch)
-    try:
-        s.start()
         assert wait_for(lambda: s.state() == supervisor.RUNNING), s.state()
         first = s._tunnel.pid
         Supervisor.kill_tree(first)
@@ -200,6 +170,10 @@ def test_dead_tunnel_degrades_and_is_restarted(tmp_path, monkeypatch):
         s.check_tunnel()
         assert s.tunnel_state() == supervisor.TUNNEL_UP and s._tunnel.pid != first
         assert s.state() == supervisor.RUNNING
+        second = s._tunnel.pid
+        s.stop()
+        assert s.tunnel_state() == supervisor.TUNNEL_OFF and s.state() == supervisor.STOPPED
+        assert wait_for(lambda: not winutil.pid_alive(second), 10)
     finally:
         s.stop()
 
