@@ -12,7 +12,7 @@ def cfg_of(*servers: config.ServerConfig) -> config.GatewayConfig:
     return config.GatewayConfig(servers=tuple(servers))
 
 
-def run(cfg, environ=None, calls=()):
+def run(cfg, calls=()):
     ''' a raw gateway once its probes finish: (tool names, board, call results, overall state) '''
     async def steps(client, board):
         await wait_for_probes(board)
@@ -21,7 +21,7 @@ def run(cfg, environ=None, calls=()):
         return names, board, results, board.overall()
 
     board = gateway.StatusBoard(config.status_path(), cfg.endpoint_url)
-    return session(cfg, steps, raw=True, board=board, environ=environ)
+    return session(cfg, steps, raw=True, board=board)
 
 
 def test_tools_are_prefixed_by_server_even_with_only_one():
@@ -33,23 +33,21 @@ def test_tools_are_prefixed_by_server_even_with_only_one():
     assert names == ['a_echo', 'a_ping', 'b_echo', 'b_ping'] and results == ['pong']
 
 
-def test_disabled_servers_are_skipped_and_not_expanded():
-    pinboard = config.ServerConfig(name='pinboard', command='${NOT_SET_ANYWHERE}', enabled=False)
+def test_disabled_servers_are_never_started():
+    pinboard = config.ServerConfig(name='pinboard', command='C:/definitely/not/here.exe', enabled=False)
     names, board, _, overall = run(cfg_of(fake('a'), pinboard))
     assert names == ['a_echo', 'a_ping']
     assert board.servers['pinboard'].state == gateway.DISABLED and overall == 'running'
 
 
 def test_a_server_that_cannot_start_fails_alone_and_says_why():
-    unset = config.ServerConfig(name='unset', command=sys.executable, env={'K': '${NOPE_NOT_SET}'})
     missing = config.ServerConfig(name='missing', command='C:/definitely/not/here.exe')
     dies = config.ServerConfig(name='dies', command=sys.executable, args=('-c', 'raise SystemExit(1)'))
-    names, board, _, overall = run(cfg_of(unset, missing, fake('good'), dies), environ={})
+    names, board, _, overall = run(cfg_of(missing, fake('good'), dies))
     assert names == ['good_echo', 'good_ping']
     assert board.servers['good'].state == gateway.OK
-    assert board.servers['unset'].error == 'environment variable NOPE_NOT_SET is not set'
     assert board.servers['missing'].error == 'command not found'
-    assert {board.servers[n].state for n in ('unset', 'missing', 'dies')} == {gateway.FAILED}
+    assert {board.servers[n].state for n in ('missing', 'dies')} == {gateway.FAILED}
     assert overall == 'degraded'
 
 
@@ -68,7 +66,7 @@ def test_slow_backend_is_failed_only_after_the_probe_timeout(monkeypatch):
 
 def test_status_file_written_and_has_no_secrets():
     secret = 'sekrit-value-123'
-    run(cfg_of(fake('a', env={'TOKEN': '${TOK}'})), environ={'TOK': secret})
+    run(cfg_of(fake('a', env={'TOKEN': secret})))
     text = config.status_path().read_text()
     assert json.loads(text)['servers']['a']['state'] == 'ok'
     assert secret not in text

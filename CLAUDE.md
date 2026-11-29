@@ -8,7 +8,7 @@ Two goals pull in the same direction: a claudeplay that anyone can run over thei
 
 ```
 src/claudeplay/
-  config.py      config.yaml: pydantic validation (unknown keys are errors), in-place edits (ruamel.yaml round trip), masked describe, optional ${ENV_VAR}, paths (home_dir, logs_dir)
+  config.py      config.yaml: pydantic validation (unknown keys are errors), in-place edits (ruamel.yaml round trip), masked describe, paths (home_dir, logs_dir)
   gateway.py     fastmcp gateway: one create_proxy provider per server, probe + toolkit check, status board, tool-call logging
   toolkit.py     toolkit.yaml: loader and validation, Entry, Catalog transform (passthrough by default), instructions assembly
   guides.py      the guides folder: markdown files with a yaml description block, and the read_guide tool
@@ -47,11 +47,11 @@ Both files are strict: unknown keys fail, and errors name the file and key path,
 - The proxy **swallows backend startup errors** and lists nothing, so the probe treats zero tools as failed.
 - **uv venv `python.exe` is a launcher**: the pid from `Popen` is not the interpreter's pid. The supervisor matches status files by `CLAUDEPLAY_RUN_ID`, not pid, and stops with `taskkill /T`.
 - Python text-mode writes on Windows produce CRLF. The repo is LF; use the Write/Edit tools or `newline=''`.
-- **YAML, not TOML:** edits use ruamel.yaml in round-trip mode. It pins a trailing comment to its column, so `set_enabled` shifts the comment when the value's length changes, keeping a toggle byte-for-byte. `${NAME}` inside a flow list (`[a, ${X}]`) must be quoted.
+- **Config edits** use ruamel.yaml in round-trip mode. It pins a trailing comment to its column, so `set_enabled` shifts the comment when the value's length changes, keeping a toggle byte-for-byte.
 - **Quiet errors:** yaml syntax errors and pydantic errors are reported without the text or values (a duplicate-key message would quote both), and `check_backend` problems name tools and arguments only.
 - **cloudflared runs by tunnel id** with `--credentials-file`, which needs no `cert.pem`; its output goes to `cloudflared.log` through our own file handle, rotated at tunnel start.
 - `uvicorn.access` is disabled because it would log OAuth callback query strings.
-- Never log arguments, results, tokens or expanded env values. Error messages name the variable, not its value. Don't print config files, the oauth store or the tunnel credentials.
+- Never log arguments, results, tokens or env values. Error messages name the key, not its value. Don't print config files, the oauth store or the tunnel credentials.
 - pystray inspects callback arity: no default-arg lambdas in menu items.
 - **Smart App Control must be off.** Everything uv installs (launchers, interpreters, `.pyd` extensions) is unsigned, so it runs only on reputation, which changes without warning; it has no per-app exceptions. Don't work around it with `python -c`/`pythonw -m` launches: run the installed `.exe` entry points. A silent failure to start shows in the `Microsoft-Windows-CodeIntegrity/Operational` event log.
 - When patching files from shell scripts, backslash escapes get mangled by the tool layer; use the Edit/Write tools for anything with `\n` in it.

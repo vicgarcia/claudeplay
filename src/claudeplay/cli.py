@@ -66,14 +66,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             listed = f'every tool exposed, {counts[server.name]} of them changed'
         else:
             listed = f'{counts[server.name]} tools listed'
-        if not server.enabled:
-            print(f'  {server.name}: disabled, {listed}')
-            continue
-        try:
-            config.resolve(server)
-            print(f'  {server.name}: ok, {listed}')
-        except config.ConfigError as e:
-            print(f'  {server.name}: {e}, {listed}')
+        print(f'  {server.name}: {"ok" if server.enabled else "disabled"}, {listed}')
     folder = config.guides_path(path)
     if not tk.guides and not tk.guide_problems:
         print(f'guides:   {folder} (none, so read_guide is not offered)')
