@@ -69,7 +69,8 @@ def payload(result) -> dict:
 
 
 async def listed(client) -> dict:
-    return {t.name: t for t in await client.list_tools()}
+    ''' the backend tools claude sees, leaving out claudeplay's own (test_clock and test_guides cover those) '''
+    return {t.name: t for t in await client.list_tools() if t.name not in toolkit.BUILTIN_NAMES}
 
 
 def backend_tools(cfg) -> dict:
@@ -530,7 +531,7 @@ def probed(cfg, text):
         board = gateway.StatusBoard(None, cfg.endpoint_url)
         gw, board = gateway.build(cfg, from_text(text, cfg), board=board)
         async with Client(gw, mode='legacy') as client:
-            names = [t.name for t in await client.list_tools()]
+            names = [t.name for t in await client.list_tools() if t.name not in toolkit.BUILTIN_NAMES]
             for _ in range(100):
                 if not any(s.state == gateway.STARTING for s in board.servers.values()):
                     break

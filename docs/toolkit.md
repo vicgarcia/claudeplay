@@ -1,6 +1,6 @@
 # Toolkit
 
-Claude doesn't see your servers directly. It sees one server called `claudeplay` with the tools `toolkit.yaml` exposes. That file, in the same folder as `config.yaml`, is the only thing that decides which of your servers' tools Claude can call. The one tool claudeplay adds itself, `read_guide`, appears only when you've written [guides](#guides). [toolkit.example.yaml](../toolkit.example.yaml) is a complete, commented example, and `claudeplay check` validates your file.
+Claude doesn't see your servers directly. It sees one server called `claudeplay` with the tools `toolkit.yaml` exposes. That file, in the same folder as `config.yaml`, is the only thing that decides which of your servers' tools Claude can call. claudeplay adds two tools of its own, listed first: `read_guide`, only when you've written [guides](guides.md), and [`get_current_timestamp`](#the-clock). [toolkit.example.yaml](../toolkit.example.yaml) is a complete, commented example, and `claudeplay check` validates your file.
 
 ## Passthrough by default
 
@@ -57,30 +57,13 @@ Claude receives the top level, then each enabled server's, in the order of `conf
 
 ## Guides
 
-Server instructions are always in Claude's context. A guide is for text that only some tasks need: how you like a weekly review done, the steps of a workflow that spans servers, or a detail the tools don't give. Claude reads a guide only when a task needs it, so until then it costs one line.
+Server instructions are always in Claude's context. A guide is for text that only some tasks need, such as a workflow, a format or a preference. It's a markdown file in `guides/` next to this file, which Claude reads with `read_guide` when a task calls for it. [Guides](guides.md) explains when to write one, how, and how to tell whether Claude is using it.
 
-Each guide is a markdown file in `guides/`, next to `toolkit.yaml`. The file name is the guide's name: lowercase letters, digits and hyphens, then `.md`. The file starts with a YAML block holding one key, `description`. The rest is the guide.
+## The clock
 
-```markdown
----
-description: How the user runs a weekly review from the journal and completed tasks. Read it when they ask for a weekly review or what they got done this week.
----
+`get_current_timestamp` is always there. It returns the date (YYYY-MM-DD), the time (12-hour), the day of the week, the time zone, its offset from UTC and the ISO 8601 timestamp, from the laptop's clock and in its time zone. A server with its own date tool, such as obsidian-mcp's `get_todays_date`, keeps it, and Claude uses whichever that server's text names.
 
-1. call get_todays_date, then search_journal and read_journal_entry for the last 7 days
-2. get_tasks_by_completed_date_range over the main lists
-3. prepend a "# weekly review" to today's journal: what got done, what slipped, what's next
-```
-
-When there's at least one guide, Claude sees a tool called `read_guide`, listed first. Its description tells Claude to read the guide that covers a task before doing it, then lists every guide with its description. Its `name` argument accepts only those names, and it returns the guide's text.
-
-Write the description for Claude deciding whether to read the guide: what it covers and when it applies, in a sentence or two. Every description is in the context of every session, so `claudeplay check` warns about one over 300 characters. Name tools in a guide by the names Claude sees, which are the toolkit's names, not the backend's.
-
-- **Changing a guide's text** takes effect on the next call, since the file is read each time.
-- **Adding, removing or renaming a guide, or changing its description,** takes **Restart**, and then a new chat, because the list is read when the gateway starts.
-- **A guide that can't be used is skipped.** That covers no YAML block, no description, another key, a bad file name, or text that isn't UTF-8. `claudeplay check` and the log say which file was skipped and why, but never quote it. Other files and subfolders in `guides/` are ignored.
-- **No guides means no tool.**
-
-`read_guide` is claudeplay's own name, so a `toolkit.yaml` entry can't use it. A server's own tool with that name is hidden, with a warning.
+`read_guide` and `get_current_timestamp` are claudeplay's own names, so a `toolkit.yaml` entry can't use them. A server's own tool with one of those names is hidden, with a warning.
 
 ## Checks at startup
 

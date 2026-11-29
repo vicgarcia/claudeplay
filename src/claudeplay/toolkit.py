@@ -16,12 +16,15 @@ from fastmcp.tools.tool_transform import ArgTransform
 from mcp.types import ToolAnnotations
 from pydantic import Field, ValidationError
 
-from . import config
+from . import clock, config
 from . import guides as guide_files
 
 log = logging.getLogger('claudeplay.toolkit')
 
 NAME = 'claudeplay'
+
+# claudeplay's own tools, whose names toolkit.yaml can't give to another tool
+BUILTIN_NAMES = (guide_files.TOOL_NAME, clock.TOOL_NAME)
 
 # claude's rule for a tool name
 _NAME_PATTERN = r'^[A-Za-z0-9_-]{1,64}$'
@@ -158,8 +161,8 @@ def parse(text: str, cfg: config.GatewayConfig, name: str = config.TOOLKIT_NAME)
         entries = []
         for i, entry in enumerate(server.tools):
             public = entry.name or entry.source
-            if public == guide_files.TOOL_NAME:
-                raise config.ConfigError(f'{name}: servers.{server_name}.tools.{i}: the name {public} is reserved for reading guides')
+            if public in BUILTIN_NAMES:
+                raise config.ConfigError(f'{name}: servers.{server_name}.tools.{i}: the name {public} is reserved: claudeplay has a tool by that name')
             if public in owner:
                 raise config.ConfigError(f'{name}: servers.{server_name}.tools.{i}: the name {public} is already used by {owner[public]}')
             owner[public] = f'servers.{server_name}'
@@ -253,8 +256,8 @@ class Catalog(Transform):
     everything else, including prompts and resources, is hidden
 
     tools are grouped by server, in the order of servers (toolkit.yaml's); within a server the listed tools come
-    first in file order, then its expose_all tools in the backend's order. claudeplay's own tools (own, such as
-    read_guide) come before them all, unchanged
+    first in file order, then its expose_all tools in the backend's order. claudeplay's own tools (own: read_guide and
+    get_current_timestamp) come before them all, unchanged
     '''
 
     def __init__(self, entries: Sequence[Entry], passthrough: Sequence[str] = (), servers: Sequence[str] = (), own: Sequence[str] = ()):

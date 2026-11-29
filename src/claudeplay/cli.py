@@ -6,7 +6,7 @@ import secrets
 import sys
 from pathlib import Path
 
-from . import config, guides, logs, toolkit
+from . import clock, config, guides, logs, toolkit
 
 
 LOOPBACK = {'127.0.0.1', 'localhost', '::1'}
@@ -54,6 +54,9 @@ def cmd_check(args: argparse.Namespace) -> int:
         print(line)
     tk = toolkit.load(path, cfg)
     print(f'toolkit:  {config.toolkit_path(path)}')
+    count = len(tk.guides)
+    own = [f'{guides.TOOL_NAME} ({count} guide{"" if count == 1 else "s"})'] if tk.guides else []
+    print(f'built in: {", ".join([*own, clock.TOOL_NAME])}')
     counts = tk.counts()
     print('checks:')
     for server in cfg.servers:

@@ -8,11 +8,11 @@ Claude on your phone -> claude.ai -> Cloudflare -> tunnel -> gateway on 127.0.0.
 
 The local tools are stdio MCP servers, which Claude's mobile app can't reach directly. The tray app runs them behind one HTTP endpoint and opens the tunnel without any inbound ports. Only your GitHub account can sign in.
 
-claudeplay adds one tool of its own, `read_guide`, and only when you've written guides for it. Everything else comes from two YAML files in `~/.claudeplay`:
+claudeplay adds two tools of its own: `get_current_timestamp`, the date and time on the laptop, and `read_guide`, only when you've written guides for it. Everything else comes from two YAML files in `~/.claudeplay`:
 
 - **`config.yaml`** says how the gateway runs, who may sign in, which tunnel to use, and how to start each of your MCP servers, with their secrets.
 - **`toolkit.yaml`** says which of each server's tools Claude sees. A tool passes through exactly as its server describes it, with its own name, description, arguments and server instructions. The file only picks which tools are exposed and adds to or replaces the text where the server's own doesn't fit your setup. Tools a server offers that you don't expose are hidden and can't be called, even by name.
-- **`guides/`**, optional, holds markdown guides: instructions for particular tasks, which Claude reads with `read_guide` only when a task needs one, so they cost no context until then.
+- **`guides/`**, optional, holds markdown guides: how you want particular tasks done, such as a weekly review or a writeup's format. Claude reads one with `read_guide` only when a task needs it, so they cost almost nothing until then. [Guides](docs/guides.md) explains how to write them, and [guides.example](guides.example) has two to start from.
 
 The laptop has to be on, awake and online, though a locked screen should be fine. Calling the tools from voice mode, and using the laptop tools while it's locked, haven't been tested end to end yet.
 
@@ -26,6 +26,7 @@ Whatever `toolkit.yaml` exposes from your servers, and only while a server is en
 - [Setup](docs/setup.md): from nothing to a working connector
 - [Operations](docs/operations.md): the tray, commands, logs and troubleshooting
 - [Toolkit](docs/toolkit.md): writing `toolkit.yaml`
+- [Guides](docs/guides.md): writing guides that Claude reads when a task needs one
 - [Architecture](docs/architecture.md): how the parts work
 - [Security](docs/security.md): what protects your data, the accepted risks, and how to shut it off
 
