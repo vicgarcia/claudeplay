@@ -60,7 +60,7 @@ def test_start_reports_running_then_stop_frees_the_port(sup):
 
 def test_unexpected_exit_is_reported_as_crashed(sup):
     sup.start()
-    assert wait_for(lambda: sup.state() == supervisor.RUNNING)
+    assert wait_for(lambda: sup.state() == supervisor.RUNNING), (sup.state(), sup.servers())
     Supervisor.kill_tree(sup._proc.pid)
     assert wait_for(lambda: sup.state() == supervisor.CRASHED, 10)
 
