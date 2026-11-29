@@ -12,6 +12,7 @@ src/claudeplay/
   gateway.py     fastmcp gateway: one create_proxy provider per server, probe + toolkit check, status board, tool-call logging
   toolkit.py     toolkit.yaml: loader and validation, Entry, Catalog transform (passthrough by default), instructions assembly
   guides.py      the guides folder: markdown files with a yaml description block, and the read_guide tool
+  clock.py       get_current_timestamp, the date and time on this machine
   auth.py        OAuthProxy fronting github, AllowListVerifier, encrypted token store
   supervisor.py  runs the gateway and the cloudflared tunnel as child processes; state from status.json
   tray.py        pystray menu and icon
@@ -21,6 +22,7 @@ src/claudeplay/
   cli.py         argparse subcommands
 tests/           pytest; tests/fake_*.py are stdio backends
 config.example.yaml, toolkit.example.yaml    the shipped examples (tests parse them)
+guides.example/                              example guides for docs/guides.md (a test loads them)
 ```
 
 ## Commands
@@ -34,7 +36,7 @@ Commit messages are single-line lowercase.
 
 ## The toolkit
 
-Claude sees only what `toolkit.yaml` exposes, plus claudeplay's one tool of its own, `read_guide`, registered only when `guides/` (next to `toolkit.yaml`) holds guides. It is listed first, its `name` argument is an enum of the guides found at startup, and it rereads a guide's file on every call. A listed tool passes through as its backend defines it: name, description, argument docs, annotations, and the backend's own server instructions (read in the probe and set on the gateway after it, since they're unknown when it is built). `toolkit.yaml` changes only what it sets: `name`, `description`, `description_append`, `args`, `hide`, `fixed`, `defaults`, annotations, `instructions`, `instructions_append`, a server's `label` (shown in the `## <server>: <label>` heading the gateway puts above each server's instructions), and `expose_all` for a server whose tools should all be exposed unchanged. Tools are listed grouped by server in `toolkit.yaml` order, each server's listed tools before its `expose_all` ones. To add a tool, list it; put real logic in the backend repo, not here, and don't rename tools of a backend whose own text names them. `claudeplay serve --raw` exposes every backend tool for debugging.
+Claude sees only what `toolkit.yaml` exposes, plus claudeplay's own tools, listed first: `read_guide`, registered only when `guides/` (next to `toolkit.yaml`) holds guides, and `get_current_timestamp`, always. `read_guide`'s `name` argument is an enum of the guides found at startup, and it rereads a guide's file on every call. The clock is claudeplay's because every server that deals with dates needs "now", and the toolkit shouldn't depend on one backend (obsidian's `get_todays_date`) offering it; its description stays short so it doesn't compete with a backend's own date tool when that backend's text names it. Both names are reserved (`toolkit.BUILTIN_NAMES`). A listed tool passes through as its backend defines it: name, description, argument docs, annotations, and the backend's own server instructions (read in the probe and set on the gateway after it, since they're unknown when it is built). `toolkit.yaml` changes only what it sets: `name`, `description`, `description_append`, `args`, `hide`, `fixed`, `defaults`, annotations, `instructions`, `instructions_append`, a server's `label` (shown in the `## <server>: <label>` heading the gateway puts above each server's instructions), and `expose_all` for a server whose tools should all be exposed unchanged. Tools are listed grouped by server in `toolkit.yaml` order, each server's listed tools before its `expose_all` ones. To add a tool, list it; put real logic in the backend repo, not here, and don't rename tools of a backend whose own text names them. `claudeplay serve --raw` exposes every backend tool for debugging.
 
 Both files are strict: unknown keys fail, and errors name the file and key path, never a value. The probe marks a server `failed` when `toolkit.yaml` names a tool or argument it doesn't have.
 

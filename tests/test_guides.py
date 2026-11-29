@@ -176,7 +176,7 @@ def test_without_guides_there_is_no_read_guide(tmp_path):
     async def steps(client):
         return [t.name for t in await client.list_tools()]
 
-    assert run(config.GatewayConfig(), toolkit.Toolkit(), steps) == []
+    assert run(config.GatewayConfig(), toolkit.Toolkit(), steps) == ['get_current_timestamp']
 
 
 def test_read_guide_comes_before_every_backend_tool(tmp_path):
@@ -187,7 +187,7 @@ def test_read_guide_comes_before_every_backend_tool(tmp_path):
         return [t.name for t in await client.list_tools()]
 
     names = run(cfg, tk, steps)
-    assert names[0] == 'read_guide' and 'get_todays_date' in names
+    assert names[:2] == ['read_guide', 'get_current_timestamp'] and 'get_todays_date' in names
 
 
 def test_read_guide_is_left_out_of_a_raw_gateway(tmp_path):
@@ -238,3 +238,12 @@ def test_tool_call_logs_name_the_guide_tool_but_never_the_text(tmp_path, caplog)
         run(cfg, tk, steps)
     assert 'tool=read_guide' in caplog.text
     assert 'pack light' not in caplog.text and 'trip' not in json.dumps([r.getMessage() for r in caplog.records if 'tool=' in r.getMessage()])
+
+
+# the shipped examples
+
+def test_the_example_guides_all_load():
+    found, problems = guides.load(Path(__file__).parent.parent / 'guides.example')
+    assert problems == ()
+    assert [g.name for g in found] == ['reading-list', 'weekly-review']
+    assert all(len(g.description) <= guides.LONG_DESCRIPTION for g in found)

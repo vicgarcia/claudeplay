@@ -44,6 +44,7 @@ Run these as `claudeplay <command>`.
 |---|---|
 | A server's `args` or `env`, or `auth` | **Restart** in the tray |
 | `toolkit.yaml` | **Restart** in the tray, then reconnect the connector or start a new chat, so Claude re-reads the tool list |
+| Added, removed or renamed a guide, or changed a guide's description | **Restart** in the tray, then start a new chat. A guide's text alone needs nothing: it's read on every call |
 | `tunnel`, `port`, or added a new server under `servers:` | **Quit** and start the tray again, because it reads these when it launches |
 | claudeplay's dependencies | `uv tool install --force --editable .`, then quit and start the tray again |
 
@@ -57,6 +58,7 @@ Configuration and credentials are in `~/.claudeplay`, and `CLAUDEPLAY_HOME` over
 |---|---|
 | `~/.claudeplay/config.yaml` | Settings and secrets |
 | `~/.claudeplay/toolkit.yaml` | Which tools Claude sees, and the text added to them |
+| `~/.claudeplay/guides/` | Guides, one markdown file each, read by Claude on demand ([how](guides.md)) |
 | `~/.claudeplay/status.json` | The gateway's current state, read by the tray |
 | `~/.claudeplay/oauth/` | Encrypted client registrations and tokens |
 | `~/.claudeplay/cloudflared/` | The tunnel's credentials file, `<tunnel-id>.json` (and `cert.pem` if you copied it) |
@@ -114,6 +116,10 @@ The tray names the process holding the port. It's often an earlier `claudeplay s
 ### A tool doesn't appear in Claude
 
 Check that its server is `ok` in `claudeplay status`, that `toolkit.yaml` lists it or sets `expose_all` for its server ([how](toolkit.md)), and that you've reconnected since the change. The tool counts in `status` are what the backend offers, not what Claude sees.
+
+### Claude doesn't use a guide
+
+Run `claudeplay check` to see whether the guide is `ok` or skipped, and why. If it's `ok`, restart and start a new chat, then reword its description with the words you used. [Guides](guides.md#troubleshooting) has more.
 
 ### A laptop file tool can't find a path
 

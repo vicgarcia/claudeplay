@@ -44,7 +44,9 @@ Make the folder `~/.claudeplay` (`CLAUDEPLAY_HOME` changes it) and copy in two f
 - [config.example.yaml](../config.example.yaml) as `config.yaml`: settings, sign-in, the tunnel, and how to start each server. It holds secrets once filled in.
 - [toolkit.example.yaml](../toolkit.example.yaml) as `toolkit.yaml`: which of your servers' tools Claude sees ([how to write it](toolkit.md)). It holds no secrets, but ids in it are specific to your account.
 
-Both stay outside the repo. Don't commit or paste `config.yaml`. To check both files at any time, with secrets masked:
+Optionally, copy [guides.example](../guides.example) as `guides`: two example guides, which tell Claude how you want particular tasks done ([how to write them](guides.md)).
+
+These stay outside the repo. Don't commit or paste `config.yaml`. To check both files at any time, with secrets masked:
 
 ```powershell
 claudeplay check
