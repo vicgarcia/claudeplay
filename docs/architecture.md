@@ -26,6 +26,8 @@ Because the tray runs inside a Windows job object, killing or crashing it also t
 | `config.py` | Paths, parses and validates `config.yaml` (pydantic, unknown keys are errors), edits it in place (ruamel.yaml), masks secrets for display |
 | `gateway.py` | Builds the FastMCP server, mounts the backends, checks their health, logs tool calls |
 | `toolkit.py` | Loads and validates `toolkit.yaml`, checks it against what a server really lists, and the transform that presents the tools |
+| `guides.py` | Reads the guides folder and builds `read_guide` |
+| `clock.py` | `get_current_timestamp` |
 | `auth.py` | The OAuth proxy, allow-list and encrypted token store |
 | `supervisor.py` | Starts, stops and watches the gateway and tunnel |
 | `tray.py` | Icon and menu |
@@ -62,7 +64,7 @@ gw.add_provider(proxy, namespace=server.name)
 
 On startup, the gateway connects to each backend and lists its tools, with a 120-second limit (`PROBE_TIMEOUT`), long enough for a `uvx` server that resolves its environment and imports a lot before it answers. A server that hasn't listed its tools by then is marked failed with `TimeoutError`. Zero tools counts as a failure, because the proxy swallows backend errors and returns an empty list.
 
-The same probe checks `toolkit.yaml` against the backend: a listed tool the backend lacks, an argument that tool doesn't take, or an unlisted tool exposed under a name already in use marks the server failed, naming the tool or argument. It also reads the backend's own server instructions.
+The same probe checks `toolkit.yaml` against the backend ([what it checks](toolkit.md#checks-at-startup)) and reads the backend's own server instructions.
 
 Server instructions are set on the FastMCP server after each probe, not when it is built, because a backend's instructions are only known once it has started. Sessions that start from then on get them.
 
@@ -83,7 +85,7 @@ It also returns nothing for resources and prompts. claudeplay's own tools, `read
 
 ## The clock
 
-`clock.py` is `get_current_timestamp`: the date, 12-hour time, day of the week, time zone, UTC offset and ISO 8601 timestamp from this machine's clock, in its own time zone. It's always registered, except with `--raw`, so every setup has a clock whichever servers it runs.
+`clock.py` is `get_current_timestamp`, from this machine's clock and in its time zone ([what it returns](toolkit.md#the-clock)). It's always registered, except with `--raw`, so every setup has a clock whichever servers it runs.
 
 ## Sign-in
 
@@ -121,7 +123,6 @@ Passing `--url` means there's no second config file. The tunnel settings are all
 
 - **Run by id.** cloudflared documents that a tunnel identified by its id needs only the credentials file, while looking a tunnel up by name needs the account certificate (`cert.pem`). claudeplay takes the id from the credentials file's name, so `cert.pem` isn't used while running and is only needed for admin commands such as `tunnel create`.
 - **Logging.** cloudflared's stdout and stderr go to `%LOCALAPPDATA%\claudeplay\logs\cloudflared.log` through a handle claudeplay opens, so failures before it opens a log of its own are kept. cloudflared never rotates its output, so a log over 500 KB is renamed to `cloudflared.log.1` each time the tunnel starts.
-
 - **Start and stop order:** the tunnel starts after the gateway and stops before it, so nothing public points at a gateway that's going away.
 - **Recovery:** the tray's 2-second poll calls `check_tunnel`, which restarts a dead tunnel at most every 15 seconds. A failed tunnel leaves the gateway running and shows as degraded.
 
@@ -142,4 +143,3 @@ Cloudflare reaches the gateway over plain HTTP, which has two consequences:
 - A crashed gateway doesn't restart by itself.
 - File tools passed through from a backend have no size limit on their results beyond the backend's own.
 - Two `expose_all` servers that share a tool name can't be told apart in advance: the one earlier in `toolkit.yaml` wins and the other's tool is hidden, with a warning in the log. Listing one of them under another `name` avoids it.
-- `web_fetch` was dropped; the `web-fetch-signed-in` branch keeps that work.

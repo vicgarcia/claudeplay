@@ -14,7 +14,7 @@ Do the steps in order, because the hostname you pick in step 3 is used in steps 
 
 ## 1. Install claudeplay and the backends
 
-Install claudeplay as a uv tool, from GitHub. Its repo is private, so it installs over SSH:
+Install claudeplay as a uv tool, from GitHub:
 
 ```powershell
 uv tool install git+https://github.com/vicgarcia/claudeplay
@@ -129,6 +129,7 @@ For the servers in the example files:
 | obsidian | `--vault` path in `args`. "Today" follows the laptop's time zone. Set `TZ` only to override that |
 | pinboard | `PINBOARD_TOKEN`, from pinboard.in → Settings → Password, as `username:TOKEN`. It checks the token at startup and exits if it's wrong |
 | windows | the path to `uvx.exe`. Keep `ANONYMIZED_TELEMETRY: 'false'`, because telemetry is on otherwise |
+
 Each server's `env` values go only to that server's process, and nothing secret appears on a command line.
 
 > **Before enabling windows:** it gives whoever signs in a shell and full file access on the laptop. Read [Security](security.md) first.

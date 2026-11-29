@@ -43,7 +43,7 @@ claudeplay itself adds no limits to any server's tools, including file tools: a 
 
 ### Outside content can try to give Claude instructions
 
-Bookmark titles and descriptions, web pages, and any other third-party text a tool returns arrive in the same conversation as your journal and your shell. Hidden text in it could tell Claude to read a private file and send it somewhere, or to run a command. Claude is trained to resist this, but that's no guarantee. claudeplay has no web fetch tool now (it was dropped, and the `web-fetch-signed-in` branch keeps that work), so the main sources are bookmarks and whatever your servers read.
+Bookmark titles and descriptions, web pages, and any other third-party text a tool returns arrive in the same conversation as your journal and your shell. Hidden text in it could tell Claude to read a private file and send it somewhere, or to run a command. Claude is trained to resist this, but that's no guarantee. claudeplay has no web fetch tool, so the main sources are bookmarks and whatever your servers read.
 
 To reduce the risk, keep approval prompts on for `pc_shell` in your connector settings. Without a shell, text from outside has much less to aim at.
 
