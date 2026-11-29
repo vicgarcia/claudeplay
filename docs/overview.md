@@ -36,9 +36,7 @@ claudeplay gateway on 127.0.0.1:8765           |  all on your laptop,
 your MCP servers (from config.yaml)          --+
 ```
 
-## What Claude can do
-
-Whatever your `toolkit.yaml` exposes from your servers. claudeplay adds two tools of its own: `get_current_timestamp`, the date and time on the laptop, and `read_guide`, which reads the guides you write and appears only when there are some. The shipped [toolkit.example.yaml](../toolkit.example.yaml) shows one setup: an Obsidian vault, Pinboard and the laptop itself. [Toolkit](toolkit.md) explains how to write your own.
+Claude can use whatever your [toolkit](toolkit.md) exposes from those servers, plus claudeplay's own clock and, if you write any, [guides](guides.md).
 
 ## Limits
 

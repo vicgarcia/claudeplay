@@ -1,13 +1,9 @@
-# claudeplay toolkit: copy to ~/.claudeplay/toolkit.yaml (the folder of config.yaml) and edit.
-# it says which of each server's tools claude sees, and what to change about them. it holds no secrets,
-# but what it says is specific to your setup, so the copy stays out of the repo.
+# claudeplay toolkit: copy to ~/.claudeplay/toolkit.yaml (the folder of config.yaml) and edit. it holds no
+# secrets, but it is specific to your setup, so the copy stays out of the repo. docs/toolkit.md explains it,
+# and `claudeplay check` validates it.
 #
-# by default a tool is passed through exactly as its backend describes it: the same name, description,
-# argument descriptions and annotations, and the backend's own server instructions. this file only picks
-# which tools are exposed and adds to or replaces the text where the backend's doesn't fit your setup.
-# every server named here must be in config.yaml; a server with nothing listed exposes nothing. a tool a
-# server does not expose is hidden, and so are its prompts and resources. `claudeplay check` validates this
-# file; unknown keys are errors.
+# a tool passes through exactly as its backend describes it; this file picks which tools claude sees and
+# changes only what it sets. a server with nothing listed exposes nothing, and a tool not exposed can't be called.
 #
 # per server:
 #   expose_all           true to expose every tool the backend has, unchanged, under its own name; the
@@ -36,8 +32,7 @@
 #                       must be optional
 #   fixed               arguments claude cannot see or set, always sent with these values
 #   defaults            arguments claude can see, with a different default from the backend's
-# an argument named in args, hide, fixed or defaults that the backend does not take marks the server
-# failed when the gateway starts, naming the tool and argument. so does a listed tool the backend lacks.
+# a listed tool or argument the backend doesn't have marks the server failed when the gateway starts.
 # YAML anchors (&name, *name) avoid repeating a value.
 
 # sent once when claude connects: ideas that span servers. each enabled server adds its own after it.
@@ -74,9 +69,9 @@ servers:
       - source: update_bookmark
         destructive: true
 
-  # a server whose own names and text don't suit you can be renamed and described in full, as here: windows-mcp
-  # calls its tools FileSystem and PowerShell and doesn't know your laptop is locked and unattended
-  # this laptop: files and a shell, as you
+  # this laptop: files and a shell, as you. a server whose own names and text don't suit you can be renamed
+  # and described in full, as here: windows-mcp calls its tools FileSystem and PowerShell and doesn't know
+  # the laptop is locked and unattended
   windows:
     instructions: |
       the pc tools act on the user's windows laptop as the user. it is usually locked and unattended, so nothing with a window or a prompt will work.

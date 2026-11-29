@@ -55,9 +55,7 @@ Each server's own instructions, which it sends when a client connects, are read 
 
 Claude receives the top level, then each enabled server's, in the order of `config.yaml`. Each server's part starts with a heading naming it, `## notes: the user's notes vault` with a `label` or `## notes` without, so Claude can tell which part is about which server. The tools themselves don't say which server they come from, so the top level can use these names to tie the user's words to a server. A disabled server, or one that exposes nothing or has no instructions, adds nothing. Keep these about how to use the tools, not how Claude should sound.
 
-## Guides
-
-Server instructions are always in Claude's context. A guide is for text that only some tasks need, such as a workflow, a format or a preference. It's a markdown file in `guides/` next to this file, which Claude reads with `read_guide` when a task calls for it. [Guides](guides.md) explains when to write one, how, and how to tell whether Claude is using it.
+Server instructions are in every conversation. Text that only some tasks need, such as a workflow or a format, belongs in a [guide](guides.md) instead.
 
 ## The clock
 
@@ -103,5 +101,3 @@ Any stdio MCP server can be added:
 1. Add it under `servers:` in `config.yaml` with its `command`, `args` and `env`. Pin the version if it's downloaded at run time.
 2. Add a section for it in `toolkit.yaml`: `expose_all: true`, or the tools you want.
 3. **Quit** and start the tray again, so its menu picks up the new server.
-
-Servers are assumed to use the older MCP 1.x protocol, so the gateway connects to all of them in `legacy` mode.
