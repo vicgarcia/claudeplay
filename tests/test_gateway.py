@@ -1,6 +1,7 @@
 import json
 import logging
 import sys
+import threading
 
 from claudeplay import config, gateway
 
@@ -71,6 +72,20 @@ def test_status_file_written_and_has_no_secrets():
     text = config.status_path().read_text()
     assert json.loads(text)['servers']['a']['state'] == 'ok'
     assert secret not in text
+
+
+def test_a_status_write_waits_out_a_reader_holding_the_file(monkeypatch):
+    board = gateway.StatusBoard(config.status_path())
+    board.set('a', gateway.STARTING)
+    reader = config.status_path().open()
+    threading.Timer(0.2, reader.close).start()
+    board.set('a', gateway.OK)
+    assert gateway.read_status()['servers']['a']['state'] == 'ok'
+    # without the wait, the write is lost while the reader has the file open
+    monkeypatch.setattr(gateway, 'REPLACE_ATTEMPTS', 1)
+    with config.status_path().open():
+        board.set('a', gateway.FAILED, 'x')
+    assert gateway.read_status()['servers']['a']['state'] == 'ok'
 
 
 def test_tool_calls_are_logged_with_name_and_timing_but_not_arguments(caplog):

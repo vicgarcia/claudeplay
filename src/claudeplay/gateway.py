@@ -25,6 +25,9 @@ log = logging.getLogger('claudeplay.gateway')
 # still fails, just later
 PROBE_TIMEOUT = 120.0
 
+# tries at replacing status.json while a reader has it open, 20ms apart
+REPLACE_ATTEMPTS = 50
+
 # states a single server can be in
 DISABLED = 'disabled'
 STARTING = 'starting'
@@ -86,7 +89,16 @@ class StatusBoard:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix('.tmp')
             tmp.write_text(json.dumps(self.snapshot(), indent=2), encoding='utf-8')
-            os.replace(tmp, self.path)
+            # windows refuses to replace a file another process has open, and the tray reads this one every
+            # 2 seconds. a lost write can be the last one, leaving the tray on starting, so wait out the read
+            for attempt in range(REPLACE_ATTEMPTS):
+                try:
+                    os.replace(tmp, self.path)
+                    break
+                except PermissionError:
+                    if attempt == REPLACE_ATTEMPTS - 1:
+                        raise
+                    time.sleep(0.02)
         except OSError as e:
             log.warning('could not write status file: %s', type(e).__name__)
 
