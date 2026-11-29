@@ -20,7 +20,7 @@ src/claudeplay/
   winutil.py     mutex, port owner, clipboard, kill-on-close job
   logs.py        rotating file logging
   cli.py         argparse subcommands
-tests/           pytest; tests/fake_*.py are stdio backends
+tests/           pytest; tests/fake_*.py are stdio backends on tests/stdio_mcp.py, a stdlib-only mcp server that starts fast
 config.example.yaml, toolkit.example.yaml    the shipped examples (tests parse them)
 guides.example/                              example guides for docs/guides.md (a test loads them)
 ```
@@ -28,7 +28,7 @@ guides.example/                              example guides for docs/guides.md (
 ## Commands
 
 ```bash
-uv run --extra test python -m pytest     # about 3 minutes: tests spawn real gateways
+uv run --extra test python -m pytest     # under a minute: tests spawn real gateways and backends
 uv run python -m claudeplay check
 ```
 

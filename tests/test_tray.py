@@ -1,12 +1,12 @@
+import socket
 import subprocess
 import sys
+import time
 import uuid
 
 import pytest
 
 from claudeplay import autostart, config, supervisor, tray, winutil
-
-from conftest import fake
 
 
 class StubSupervisor:
@@ -146,7 +146,6 @@ def test_single_instance_guard():
 
 
 def test_port_owner_names_this_process():
-    import socket
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
         s.listen()
@@ -156,24 +155,10 @@ def test_port_owner_names_this_process():
     assert winutil.port_owner(1) == 'an unknown process'
 
 
-def test_autostart_install_and_uninstall(tmp_path, monkeypatch):
+def test_autostart_install_replaces_an_old_shortcut_entirely_and_uninstalls(tmp_path, monkeypatch):
     monkeypatch.setenv('CLAUDEPLAY_STARTUP_DIR', str(tmp_path / 'startup'))
-    target = tmp_path / 'bin' / 'claudeplay-tray.exe'
-    target.parent.mkdir()
-    target.write_bytes(b'')
     assert not autostart.is_installed()
-    link = autostart.install(target)
-    assert link.exists() and autostart.is_installed()
-    shortcut = winutil.run_hidden(['powershell', '-NoProfile', '-Command',
-        f"$s = (New-Object -ComObject WScript.Shell).CreateShortcut('{link}'); $s.TargetPath + '|' + $s.Arguments"]).stdout.strip()
-    assert shortcut == f'{target}|'
-    assert autostart.uninstall() is True
-    assert not autostart.is_installed()
-    assert autostart.uninstall() is False
-
-
-def test_autostart_install_replaces_an_old_shortcut_entirely(tmp_path, monkeypatch):
-    monkeypatch.setenv('CLAUDEPLAY_STARTUP_DIR', str(tmp_path / 'startup'))
+    # an old shortcut that launched pythonw with arguments
     link = autostart.shortcut_path()
     link.parent.mkdir()
     old = tmp_path / 'old' / 'pythonw.exe'
@@ -184,10 +169,13 @@ def test_autostart_install_replaces_an_old_shortcut_entirely(tmp_path, monkeypat
     target = tmp_path / 'bin' / 'claudeplay-tray.exe'
     target.parent.mkdir()
     target.write_bytes(b'')
-    autostart.install(target)
+    assert autostart.install(target) == link and autostart.is_installed()
     shortcut = winutil.run_hidden(['powershell', '-NoProfile', '-Command',
         f"$s = (New-Object -ComObject WScript.Shell).CreateShortcut('{link}'); $s.TargetPath + '|' + $s.Arguments"]).stdout.strip()
     assert shortcut == f'{target}|'
+    assert autostart.uninstall() is True
+    assert not autostart.is_installed()
+    assert autostart.uninstall() is False
 
 
 def test_autostart_refuses_missing_target(tmp_path, monkeypatch):
@@ -219,7 +207,6 @@ def test_kill_on_close_job_takes_children_down_with_the_parent():
         for _ in range(40):
             if not winutil.pid_alive(child_pid):
                 break
-            import time
             time.sleep(0.25)
         assert not winutil.pid_alive(child_pid)
     finally:
