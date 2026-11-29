@@ -58,6 +58,11 @@ def toolkit_path(config_path: Path | None = None) -> Path:
     return (config_path or default_config_path()).parent / TOOLKIT_NAME
 
 
+def guides_path(config_path: Path | None = None) -> Path:
+    ''' the guides folder sits next to toolkit.yaml '''
+    return (config_path or default_config_path()).parent / 'guides'
+
+
 def cloudflared_dir() -> Path:
     return home_dir() / 'cloudflared'
 

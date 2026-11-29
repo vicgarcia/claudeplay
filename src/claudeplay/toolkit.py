@@ -6,7 +6,7 @@ and, where the backend's own text is not right for you, what to change
 
 import logging
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field, ValidationError
 
 from . import config
+from . import guides as guide_files
 
 log = logging.getLogger('claudeplay.toolkit')
 
@@ -71,6 +72,9 @@ class Toolkit:
     ''' the whole presented surface, in the order of toolkit.yaml: servers, then each server's tools '''
     instructions: str = ''
     servers: dict[str, ServerToolkit] = field(default_factory=dict)
+    # the guides read_guide offers, from the guides folder, and why any file there was skipped
+    guides: tuple[guide_files.Guide, ...] = ()
+    guide_problems: tuple[str, ...] = ()
 
     def entries(self) -> tuple[Entry, ...]:
         ''' every listed tool, each server's in file order '''
@@ -154,6 +158,8 @@ def parse(text: str, cfg: config.GatewayConfig, name: str = config.TOOLKIT_NAME)
         entries = []
         for i, entry in enumerate(server.tools):
             public = entry.name or entry.source
+            if public == guide_files.TOOL_NAME:
+                raise config.ConfigError(f'{name}: servers.{server_name}.tools.{i}: the name {public} is reserved for reading guides')
             if public in owner:
                 raise config.ConfigError(f'{name}: servers.{server_name}.tools.{i}: the name {public} is already used by {owner[public]}')
             owner[public] = f'servers.{server_name}'
@@ -187,13 +193,14 @@ def parse(text: str, cfg: config.GatewayConfig, name: str = config.TOOLKIT_NAME)
 
 
 def load(config_path: Path | None, cfg: config.GatewayConfig) -> Toolkit:
-    ''' read the toolkit.yaml that sits next to the config file '''
+    ''' read the toolkit.yaml that sits next to the config file, and the guides folder beside it '''
     path = config.toolkit_path(config_path)
     try:
         text = path.read_text(encoding='utf-8')
     except FileNotFoundError:
         raise config.ConfigError(f'toolkit not found: {path}') from None
-    return parse(text, cfg, path.name)
+    found, problems = guide_files.load(config.guides_path(config_path))
+    return replace(parse(text, cfg, path.name), guides=found, guide_problems=problems)
 
 
 def check_backend(server: str, tools: Sequence[Any], entries: Sequence[Entry], expose_all: bool = False, taken: Sequence[str] = ()) -> list[str]:
@@ -246,10 +253,11 @@ class Catalog(Transform):
     everything else, including prompts and resources, is hidden
 
     tools are grouped by server, in the order of servers (toolkit.yaml's); within a server the listed tools come
-    first in file order, then its expose_all tools in the backend's order
+    first in file order, then its expose_all tools in the backend's order. claudeplay's own tools (own, such as
+    read_guide) come before them all, unchanged
     '''
 
-    def __init__(self, entries: Sequence[Entry], passthrough: Sequence[str] = (), servers: Sequence[str] = ()):
+    def __init__(self, entries: Sequence[Entry], passthrough: Sequence[str] = (), servers: Sequence[str] = (), own: Sequence[str] = ()):
         names = [e.name for e in entries]
         if len(set(names)) != len(names):
             raise ValueError('duplicate tool names in catalog')
@@ -260,6 +268,7 @@ class Catalog(Transform):
         self._by_name = {e.name: e for e in entries}
         self._passthrough = tuple(passthrough)
         self._server_rank = {s: i for i, s in enumerate(servers)}
+        self._own = tuple(own)
 
     def _rank(self, server: str) -> int:
         # a server not named in servers sorts after those that are
@@ -297,7 +306,8 @@ class Catalog(Transform):
     async def list_tools(self, tools: Sequence[Tool]) -> Sequence[Tool]:
         # each tool is sorted by (its server's rank, listed before expose_all, its place in that group)
         listed = {e.name: i for i, e in enumerate(self._by_name.values())}
-        ranked = [
+        ranked = [((-1, 0, self._own.index(t.name)), t) for t in tools if t.name in self._own]
+        ranked += [
             ((self._rank(e.server), 0, listed[e.name]), self._present(t, e))
             for t in tools for e in self._by_source.get(t.name, ())
         ]
@@ -315,6 +325,8 @@ class Catalog(Transform):
         return [t for _, t in ranked]
 
     async def get_tool(self, name: str, call_next: GetToolNext, *, version=None) -> Tool | None:
+        if name in self._own:
+            return await call_next(name, version=version)
         entry = self._by_name.get(name)
         if entry is not None:
             tool = await call_next(entry.source, version=version)

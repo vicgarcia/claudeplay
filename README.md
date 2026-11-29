@@ -8,10 +8,11 @@ Claude on your phone -> claude.ai -> Cloudflare -> tunnel -> gateway on 127.0.0.
 
 The local tools are stdio MCP servers, which Claude's mobile app can't reach directly. The tray app runs them behind one HTTP endpoint and opens the tunnel without any inbound ports. Only your GitHub account can sign in.
 
-claudeplay holds no tools of its own. Everything comes from two YAML files in `~/.claudeplay`:
+claudeplay adds one tool of its own, `read_guide`, and only when you've written guides for it. Everything else comes from two YAML files in `~/.claudeplay`:
 
 - **`config.yaml`** says how the gateway runs, who may sign in, which tunnel to use, and how to start each of your MCP servers, with their secrets.
 - **`toolkit.yaml`** says which of each server's tools Claude sees. A tool passes through exactly as its server describes it, with its own name, description, arguments and server instructions. The file only picks which tools are exposed and adds to or replaces the text where the server's own doesn't fit your setup. Tools a server offers that you don't expose are hidden and can't be called, even by name.
+- **`guides/`**, optional, holds markdown guides: instructions for particular tasks, which Claude reads with `read_guide` only when a task needs one, so they cost no context until then.
 
 The laptop has to be on, awake and online, though a locked screen should be fine. Calling the tools from voice mode, and using the laptop tools while it's locked, haven't been tested end to end yet.
 
