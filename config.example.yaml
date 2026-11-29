@@ -2,9 +2,7 @@
 # this file holds secrets once filled in; it lives outside the repo and is never committed.
 # `claudeplay check` prints it with every secret masked, for debugging.
 #
-# values are written directly. ${NAME} is also accepted anywhere and is replaced (in memory only)
-# with the environment variable NAME when the value is used (quote it inside [ ] lists). unknown keys
-# are errors.
+# values are written directly, and unknown keys are errors.
 # toolkit.yaml, next to this file, says which of each server's tools claude sees.
 
 gateway:

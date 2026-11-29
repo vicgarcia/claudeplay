@@ -11,20 +11,20 @@ gateway:
   public_base_url: https://abc.example.net/
 
 auth:
-  client_id: ${GH_ID}
+  client_id: abc
   allowed_user_ids: [12345]
 
 servers:
   obsidian:
-    command: ${HOME_DIR}/obsidian-mcp.exe
-    args: [--vault, '${VAULT}']
+    command: C:/bin/obsidian-mcp.exe
+    args: [--vault, 'C:/some vault']
     env:
       TZ: America/New_York
   pinboard:
     command: pinboard-mcp.exe
     enabled: false
     env:
-      PINBOARD_TOKEN: ${PINBOARD_TOKEN}
+      PINBOARD_TOKEN: user:token
 '''
 
 
@@ -33,6 +33,8 @@ def test_parse_basic():
     assert cfg.port == 9000
     assert cfg.host == '127.0.0.1'
     assert [s.name for s in cfg.servers] == ['obsidian', 'pinboard']
+    assert cfg.server('obsidian').command == 'C:/bin/obsidian-mcp.exe'
+    assert cfg.server('obsidian').args == ('--vault', 'C:/some vault')
     assert cfg.server('obsidian').env == {'TZ': 'America/New_York'}
     assert cfg.server('pinboard').enabled is False
     assert cfg.auth.allowed_user_ids == (12345,)
@@ -41,31 +43,6 @@ def test_parse_basic():
 def test_urls_strip_trailing_slash_and_default_to_localhost():
     assert config.parse(SAMPLE).endpoint_url == 'https://abc.example.net/mcp'
     assert config.parse('').endpoint_url == 'http://localhost:8765/mcp'
-
-
-def test_expand_replaces_variables():
-    assert config.expand('${A}/x/${B}', {'A': '1', 'B': '2'}) == '1/x/2'
-    assert config.expand('no refs', {}) == 'no refs'
-
-
-def test_expand_unset_names_variable_only():
-    with pytest.raises(config.ConfigError) as e:
-        config.expand('prefix-${MISSING}', {'OTHER': 'secret-value'})
-    assert str(e.value) == 'environment variable MISSING is not set'
-    assert 'secret-value' not in str(e.value)
-
-
-def test_resolve_expands_command_args_and_env():
-    cfg = config.parse(SAMPLE)
-    resolved = config.resolve(cfg.server('obsidian'), {'HOME_DIR': 'C:/bin', 'VAULT': 'V'})
-    assert resolved.command == 'C:/bin/obsidian-mcp.exe'
-    assert resolved.args == ['--vault', 'V']
-    assert resolved.env == {'TZ': 'America/New_York'}
-
-
-def test_resolve_fails_on_unset_variable_in_env():
-    with pytest.raises(config.ConfigError, match='PINBOARD_TOKEN'):
-        config.resolve(config.parse(SAMPLE).server('pinboard'), {})
 
 
 @pytest.mark.parametrize('text', [

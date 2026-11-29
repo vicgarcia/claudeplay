@@ -86,12 +86,9 @@ def build(
     auth_cfg: config.AuthConfig,
     base_url: str,
     store_dir: Path | None = None,
-    environ: dict[str, str] | None = None,
 ) -> tuple[OAuthProxy, AuthMiddleware]:
     ''' the oauth proxy fronting github and the middleware enforcing the allow-list '''
-    client_id = config.expand(auth_cfg.client_id, environ)
-    client_secret = config.expand(auth_cfg.client_secret, environ)
-    signing_key = config.expand(auth_cfg.jwt_signing_key, environ)
+    client_id, client_secret, signing_key = auth_cfg.client_id, auth_cfg.client_secret, auth_cfg.jwt_signing_key
     if not client_id or not client_secret:
         raise config.ConfigError('auth: client_id and client_secret are required')
     if len(signing_key) < MIN_KEY_LENGTH:

@@ -135,7 +135,6 @@ Cloudflare reaches the gateway over plain HTTP, which has two consequences:
 - **Two files, two folders.** `config.yaml`, `toolkit.yaml`, the token store, the tunnel credentials and `status.json` are in `~/.claudeplay` (`CLAUDEPLAY_HOME`). Logs are in `%LOCALAPPDATA%\claudeplay\logs` (`CLAUDEPLAY_LOGS`), apart from the credentials. `toolkit.yaml` is always read from the folder of the config it goes with.
 - **Edits are in place.** The tray's toggles and the first-run signing key use ruamel.yaml's round-trip mode, so comments, key order, quoting and line endings survive, and a toggle changes only the value. Writes go to a temp file, then replace the original.
 - **Who reads what, and when:** the gateway reads both files each time it starts. The tray reads them when it launches (a bad `toolkit.yaml` is reported there rather than as a crash) and `config.yaml` after a toggle. That's why some changes need a tray restart ([which ones](operations.md#applying-changes)).
-- **`${NAME}`** in any value is replaced in memory with that environment variable. Nothing uses it today.
 
 ## Known gaps
 

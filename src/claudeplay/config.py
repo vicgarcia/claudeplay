@@ -1,9 +1,8 @@
-'''the claudeplay config file (config.yaml): parsing, in-place edits, optional ${ENV_VAR} expansion, paths'''
+'''the claudeplay config file (config.yaml): parsing, in-place edits, paths'''
 
 import io
 import json
 import os
-import re
 import secrets
 import uuid
 from dataclasses import dataclass, field
@@ -23,7 +22,6 @@ DEFAULT_CLOUDFLARED = 'C:/Program Files (x86)/cloudflared/cloudflared.exe'
 CONFIG_NAME = 'config.yaml'
 TOOLKIT_NAME = 'toolkit.yaml'
 
-_ENV_REF = re.compile(r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}')
 
 
 class ConfigError(Exception):
@@ -67,25 +65,9 @@ def cloudflared_dir() -> Path:
     return home_dir() / 'cloudflared'
 
 
-def expand(value: str, environ: dict[str, str] | None = None) -> str:
-    ''' replace ${VAR} with its value; an unset variable is an error naming only the variable
-
-    values are normally written directly in config.toml; this is an optional escape hatch
-    '''
-    environ = os.environ if environ is None else environ
-
-    def sub(match: re.Match) -> str:
-        name = match.group(1)
-        if name not in environ:
-            raise ConfigError(f'environment variable {name} is not set')
-        return environ[name]
-
-    return _ENV_REF.sub(sub, value)
-
-
 @dataclass(frozen=True)
 class ServerConfig:
-    ''' one stdio server as written in config.toml; values are NOT expanded yet '''
+    ''' one stdio server as written in config.yaml '''
     name: str
     command: str
     args: tuple[str, ...] = ()
@@ -94,17 +76,8 @@ class ServerConfig:
 
 
 @dataclass(frozen=True)
-class ResolvedServer:
-    ''' a server with ${ENV_VAR} references expanded, ready to launch '''
-    name: str
-    command: str
-    args: list[str]
-    env: dict[str, str]
-
-
-@dataclass(frozen=True)
 class AuthConfig:
-    ''' github oauth settings; values may hold ${ENV_VAR} references '''
+    ''' github oauth settings '''
     client_id: str = ''
     client_secret: str = ''
     jwt_signing_key: str = ''
@@ -151,16 +124,6 @@ class GatewayConfig:
 
     def server(self, name: str) -> ServerConfig | None:
         return next((s for s in self.servers if s.name == name), None)
-
-
-def resolve(server: ServerConfig, environ: dict[str, str] | None = None) -> ResolvedServer:
-    ''' expand env references for one server; raises ConfigError if any variable is unset '''
-    return ResolvedServer(
-        name=server.name,
-        command=expand(server.command, environ),
-        args=[expand(a, environ) for a in server.args],
-        env={k: expand(v, environ) for k, v in server.env.items()},
-    )
 
 
 class Model(BaseModel):
@@ -333,7 +296,7 @@ def ensure_signing_key(path: Path) -> bool:
 def tunnel_credentials(tunnel: TunnelConfig) -> Path:
     ''' the tunnel credentials file: the configured one, else the only .json in ~/.claudeplay/cloudflared '''
     if tunnel.credentials_file:
-        path = Path(expand(tunnel.credentials_file))
+        path = Path(tunnel.credentials_file)
         if not path.is_file():
             raise ConfigError('tunnel: credentials_file does not exist')
         return path

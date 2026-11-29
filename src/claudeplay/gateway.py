@@ -133,9 +133,9 @@ def _check_command(command: str) -> None:
         raise config.ConfigError('command not found')
 
 
-def _mount(gw: FastMCP, server: config.ResolvedServer) -> FastMCP:
+def _mount(gw: FastMCP, server: config.ServerConfig) -> FastMCP:
     ''' proxy one stdio server and mount it under its name (tools become <name>_<tool>) '''
-    transport = StdioTransport(command=server.command, args=server.args, env=server.env or None)
+    transport = StdioTransport(command=server.command, args=list(server.args), env=server.env or None)
     # the backends run the mcp 1.x sdk, which rejects fastmcp 4's default server/discover handshake
     proxy = create_proxy(transport, name=server.name, mode='legacy')
     gw.add_provider(proxy, namespace=server.name)
@@ -187,7 +187,6 @@ def build(
     board: StatusBoard | None = None,
     auth: Any = None,
     extra_middleware: tuple[Middleware, ...] = (),
-    environ: dict[str, str] | None = None,
     raw: bool = False,
 ) -> tuple[FastMCP, StatusBoard]:
     ''' build the gateway; a server that cannot be set up is marked failed and the rest still serve
@@ -240,9 +239,8 @@ def build(
             board.set(server.name, DISABLED)
             continue
         try:
-            resolved = config.resolve(server, environ)
-            _check_command(resolved.command)
-            proxies[server.name] = _mount(gw, resolved)
+            _check_command(server.command)
+            proxies[server.name] = _mount(gw, server)
         except config.ConfigError as e:
             log.warning('server %s not started: %s', server.name, e)
             board.set(server.name, FAILED, str(e))

@@ -157,7 +157,7 @@ The status should list your servers as `ok`. The `curl` should return **401 Unau
 3. Click **Connect** and sign in with GitHub.
 4. On your phone, open the Claude app and ask "what's today's date?".
 
-Connectors are tied to your account, so it should also appear in the iPhone app and Claude Desktop. If you previously added an `mcp-remote` entry to Claude Desktop's config for local use, remove it.
+Connectors are tied to your account, so it should also appear in the iPhone app and Claude Desktop.
 
 ## Local use without a tunnel
 

@@ -72,12 +72,6 @@ def test_build_requires_complete_auth_config():
     assert provider is not None
 
 
-def test_build_unset_env_var_names_only_the_variable():
-    cfg = config.AuthConfig(client_id='${GH_ID_X}', client_secret='s', jwt_signing_key=KEY, allowed_user_ids=(ME,))
-    with pytest.raises(config.ConfigError, match='GH_ID_X is not set'):
-        auth.build(cfg, 'http://localhost:1', environ={})
-
-
 def test_token_store_is_encrypted_on_disk(tmp_path):
     store = auth.token_store(tmp_path / 'oauth', KEY)
     plaintext = 'refresh-token-plaintext-marker'
