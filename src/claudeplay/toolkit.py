@@ -5,7 +5,7 @@ and, where the backend's own text is not right for you, what to change
 '''
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -55,6 +55,8 @@ class Entry:
     open_world: bool | None = None
     # the server it comes from, which places it in the listing
     server: str = ''
+    # runs as a background task for a client that can take one, so a long call outlasts claude's time limit
+    task: bool = False
 
 
 @dataclass(frozen=True)
@@ -123,6 +125,7 @@ class _EntryModel(config.Model):
     hide: list[str] = []
     fixed: dict[str, Any] = {}
     defaults: dict[str, Any] = {}
+    task: bool = False
 
 
 class _ServerModel(config.Model):
@@ -179,6 +182,7 @@ def parse(text: str, cfg: config.GatewayConfig, name: str = config.TOOLKIT_NAME)
                 destructive=entry.destructive,
                 open_world=entry.open_world,
                 server=server_name,
+                task=entry.task,
             ))
         servers[server_name] = ServerToolkit(
             label=' '.join(server.label.split()),
@@ -258,9 +262,19 @@ class Catalog(Transform):
     tools are grouped by server, in the order of servers (toolkit.yaml's); within a server the listed tools come
     first in file order, then its expose_all tools in the backend's order. claudeplay's own tools (own: read_guide and
     get_current_timestamp) come before them all, unchanged
+
+    background maps the name of each task: true entry to the gateway's own tool that runs it (tasks.Background), which
+    is presented in place of the proxied tool once it has taken the presented tool's schema and text
     '''
 
-    def __init__(self, entries: Sequence[Entry], passthrough: Sequence[str] = (), servers: Sequence[str] = (), own: Sequence[str] = ()):
+    def __init__(
+        self,
+        entries: Sequence[Entry],
+        passthrough: Sequence[str] = (),
+        servers: Sequence[str] = (),
+        own: Sequence[str] = (),
+        background: Mapping[str, Any] | None = None,
+    ):
         names = [e.name for e in entries]
         if len(set(names)) != len(names):
             raise ValueError('duplicate tool names in catalog')
@@ -272,6 +286,7 @@ class Catalog(Transform):
         self._passthrough = tuple(passthrough)
         self._server_rank = {s: i for i, s in enumerate(servers)}
         self._own = tuple(own)
+        self._background = dict(background or {})
 
     def _rank(self, server: str) -> int:
         # a server not named in servers sorts after those that are
@@ -289,13 +304,15 @@ class Catalog(Transform):
         description = entry.description if entry.description is not None else tool.description
         if entry.description_append:
             description = f'{description or ""}\n\n{entry.description_append}'.strip()
-        return Tool.from_tool(
+        presented = Tool.from_tool(
             tool,
             name=entry.name,
             description=description,
             annotations=_annotations(entry, tool.annotations),
             transform_args=transforms,
         )
+        background = self._background.get(entry.name)
+        return background.adopt(presented) if background is not None else presented
 
     def _passthrough_entry(self, source: str) -> Entry | None:
         ''' the unchanged entry for a tool of an expose_all server, unless it is listed under some name already '''

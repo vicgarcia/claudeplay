@@ -32,6 +32,8 @@
 #                       must be optional
 #   fixed               arguments claude cannot see or set, always sent with these values
 #   defaults            arguments claude can see, with a different default from the backend's
+#   task                true to run the tool as a background task for a client that can take one, so a call
+#                       can outlast claude's time limit (docs/toolkit.md, long-running tools)
 # a listed tool or argument the backend doesn't have marks the server failed when the gateway starts.
 # YAML anchors (&name, *name) avoid repeating a value.
 
