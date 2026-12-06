@@ -11,6 +11,7 @@ from claudeplay import config, gateway, toolkit
 HERE = Path(__file__).parent
 FAKE_SERVER = str(HERE / 'fake_server.py')
 FAKE_OBSIDIAN = str(HERE / 'fake_obsidian.py')
+FAKE_SLOW = str(HERE / 'fake_slow.py')
 
 
 @pytest.fixture(autouse=True)
@@ -30,6 +31,11 @@ def isolated_logs(tmp_path, monkeypatch):
 def fake(name: str, **kwargs) -> config.ServerConfig:
     ''' a server config that launches the fake backend with the current interpreter '''
     return config.ServerConfig(name=name, command=sys.executable, args=(FAKE_SERVER,), **kwargs)
+
+
+def slow(name: str = 'slow', **kwargs) -> config.ServerConfig:
+    ''' the fake with a long call that reports its progress '''
+    return config.ServerConfig(name=name, command=sys.executable, args=(FAKE_SLOW,), **kwargs)
 
 
 def obsidian(enabled: bool = True) -> config.ServerConfig:

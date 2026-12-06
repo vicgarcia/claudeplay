@@ -26,6 +26,7 @@ Because the tray runs inside a Windows job object, killing or crashing it also t
 | `config.py` | Paths, parses and validates `config.yaml` (pydantic, unknown keys are errors), edits it in place (ruamel.yaml), masks secrets for display |
 | `gateway.py` | Builds the FastMCP server, mounts the backends, checks their health, logs tool calls |
 | `toolkit.py` | Loads and validates `toolkit.yaml`, checks it against what a server really lists, and the transform that presents the tools |
+| `tasks.py` | Background tasks for `task: true` tools: the tasks extension, the `Background` tool and the progress relay |
 | `guides.py` | Reads the guides folder and builds `read_guide` |
 | `clock.py` | `get_current_timestamp` |
 | `auth.py` | The OAuth proxy, allow-list and encrypted token store |
@@ -53,10 +54,12 @@ Say you ask Claude for yesterday's journal entry:
 `gateway.build` makes one FastMCP server and mounts one proxy per enabled backend:
 
 ```python
-proxy = create_proxy(transport, name=server.name, mode='legacy')
+base = ProxyClient(transport, mode='legacy')
+proxy = FastMCPProxy(client_factory=client, name=server.name)   # client() is base.new(), or one that relays a task's progress
 gw.add_provider(proxy, namespace=server.name)
 ```
 
+- **A fresh client per call**, as FastMCP's `create_proxy` makes. The factory is spelled out so that a call made inside a [background task](#background-tasks) gets a client whose progress handler writes to that task's status.
 - **`mode='legacy'` is required.** FastMCP 4 clients otherwise start with a `server/discover` handshake, which MCP 1.x backends reject, and the proxy then silently lists zero tools.
 - **Namespacing gives stable names.** Every backend tool becomes `<server>_<tool>` inside the gateway, no matter which other servers are enabled. The toolkit relies on this; Claude sees the names without the prefix.
 - **Failures stay contained.** A backend that won't start is marked failed, and the others keep working.
@@ -72,6 +75,27 @@ Server instructions are set on the FastMCP server after each probe, not when it 
 The gateway also sends each new version of the instructions to the tray, for **Show instructions**, over a pipe the supervisor creates when it starts the gateway. The pipe's write end is the only handle the gateway inherits, and its number is passed in `CLAUDEPLAY_INSTRUCTIONS_HANDLE`. The gateway removes that variable and makes the handle uninheritable before starting any backend, so the pipe ends when the gateway does. The tray keeps only the latest version, in memory, and hands it to the read-only window (`viewer.py`, its own process, so Tk stays off the tray's thread) over the window's stdin. The instructions are never written to disk. They can't come from the gateway's own endpoint: that requires sign-in, and the tunnel's traffic also arrives from localhost.
 
 The results go to `status.json`, written atomically. The tray reads that file, which means the gateway needs no health endpoint on its public port. Each run writes a run id that the supervisor generated, so a stale file from an earlier run can't be mistaken for the current state. It doesn't use the process id, because a uv environment's `python.exe` is a launcher with a different id from the real interpreter.
+
+## Background tasks
+
+A tool marked `task: true` in `toolkit.yaml` ([what it's for](toolkit.md#long-running-tools)) runs through the MCP tasks extension (`io.modelcontextprotocol/tasks`, SEP-2663), served by the `fastmcp-tasks` package:
+
+```
+claude.ai --tools/call--> gateway: Background tool --> task id, at once
+          --tasks/get---> status "working", the backend's last progress message
+                          worker: presented proxied tool --stdio--> backend, waited on as long as it takes
+          --tasks/get---> "completed" with the result
+```
+
+- **The backend doesn't take part.** FastMCP's proxies refuse tasks: a proxied tool is always `forbidden`, and a proxy never offers tasks to its backend. So `tasks.Background`, a tool of the gateway's own, is what runs as the task, and it calls the presented proxied tool over the ordinary stdio connection. Claude's time limit applies only to its call to the gateway.
+- **It exists before the backend.** The task worker registers task tools when the gateway starts, before any backend has listed its tools. `Gateway.get_tasks` adds each `Background` then, and the toolkit transform gives it the presented tool (name, text, schema, argument changes) whenever it lists or looks up that tool. Until the backend has been listed, a call is an error naming the tool.
+- **In memory, no Redis.** `TasksExtension(url='memory://')` keeps tasks in the gateway process, which is the only one serving them. A task is kept for 24 hours (`tasks.KEEP`); Claude asks for a finished result to be kept at least an hour.
+- **Progress:** FastMCP relays a backend's progress from the backend client's receive loop, which can't reach the task. So a client made inside a task gets `tasks.progress_relay()`, which writes each progress message to the task's status.
+- **Cancelling** the task cancels the worker's call, which sends the backend a cancellation.
+- **A long run runs once.** Docket hands a task not finished within its redelivery timeout (`tasks.REDELIVERY`, 5 minutes) to a worker again, unless the worker keeps renewing its claim, which it does four times a period while the task runs. A test runs a task through several timeouts and checks the backend was called once, so an upgrade that broke this would show before an agent run started twice.
+- **Logged when it ends.** The tool-call log sees only the call that creates the task, which answers in milliseconds. So `Background` logs the run itself when it ends: `task tool=<name> ms=<duration> result=ok|error|cancelled`, with no arguments or results.
+- **Other clients** (no tasks extension, or an older protocol) get the `Background` tool's ordinary call.
+- **The extension is only added when there are task tools**, so a gateway without them offers no tasks.
 
 ## The toolkit transform
 
@@ -143,5 +167,6 @@ Cloudflare reaches the gateway over plain HTTP, which has two consequences:
 ## Known gaps
 
 - A crashed gateway doesn't restart by itself.
+- Background tasks are lost when the gateway restarts, and the calls behind them are cancelled.
 - File tools passed through from a backend have no size limit on their results beyond the backend's own.
 - Two `expose_all` servers that share a tool name can't be told apart in advance: the one earlier in `toolkit.yaml` wins and the other's tool is hidden, with a warning in the log. Listing one of them under another `name` avoids it.

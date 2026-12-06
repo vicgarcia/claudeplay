@@ -9,8 +9,9 @@ Two goals pull in the same direction: a claudeplay that anyone can run over thei
 ```
 src/claudeplay/
   config.py      config.yaml: pydantic validation (unknown keys are errors), in-place edits (ruamel.yaml round trip), masked describe, paths (home_dir, logs_dir)
-  gateway.py     fastmcp gateway: one create_proxy provider per server, probe + toolkit check, status board, tool-call logging
+  gateway.py     fastmcp gateway: one FastMCPProxy provider per server, probe + toolkit check, status board, tool-call logging
   toolkit.py     toolkit.yaml: loader and validation, Entry, Catalog transform (passthrough by default), instructions assembly
+  tasks.py       task: true tools: the in-memory tasks extension, the Background tool that runs them, the progress relay
   guides.py      the guides folder: markdown files with a yaml description block, and the read_guide tool
   clock.py       get_current_timestamp, the date and time on this machine
   auth.py        OAuthProxy fronting github, AllowListVerifier, encrypted token store
@@ -43,7 +44,9 @@ Both files are strict: unknown keys fail, and errors name the file and key path,
 
 ## Gotchas learned the hard way
 
-- **`mode='legacy'` is required** on every `create_proxy`/`Client` that talks to a backend. fastmcp 4 defaults to a `server/discover` handshake that the mcp 1.x backends reject, and the proxy then lists zero tools silently.
+- **`mode='legacy'` is required** on every `ProxyClient`/`Client` that talks to a backend. fastmcp 4 defaults to a `server/discover` handshake that the mcp 1.x backends reject, and the proxy then lists zero tools silently. The front connection is the modern protocol, which tasks need.
+- **Proxies refuse tasks** (every proxied tool is `forbidden`), so a `task: true` tool is the gateway's own `tasks.Background`, forwarding to the presented proxied tool. The task worker registers task tools at startup, before backends list theirs, which is why `Gateway.get_tasks` adds them rather than the transform. fastmcp's progress relay can't reach a task from the backend client's receive loop, so the client factory binds `tasks.progress_relay()` when it builds a client inside one.
+- **A task past docket's redelivery timeout** (`tasks.REDELIVERY`) is run again unless the worker renews its lease; docket does, and `test_a_run_longer_than_the_redelivery_timeout_runs_once` fails (the backend runs several times) if an upgrade stops it. The tool-call middleware only sees the call that creates a task, so `Background.run` logs the run's end (`task tool=...`).
 - **Mount per server** with `add_provider(proxy, namespace=name)`. A multi-server `mcpServers` config only prefixes tools when there is more than one server. Tools are `<server>_<tool>` inside the gateway; the toolkit strips the prefix for Claude.
 - The proxy **swallows backend startup errors** and lists nothing, so the probe treats zero tools as failed.
 - **uv venv `python.exe` is a launcher**: the pid from `Popen` is not the interpreter's pid. The supervisor matches status files by `CLAUDEPLAY_RUN_ID`, not pid, and stops with `taskkill /T`.

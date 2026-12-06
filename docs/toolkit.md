@@ -39,8 +39,29 @@ A server named in `config.yaml` with nothing listed and no `expose_all` exposes 
 | `hide` | Arguments Claude can't see or set, so the server's default applies. They must be optional |
 | `fixed` | Arguments Claude can't see or set, always sent with the value given here |
 | `defaults` | Visible arguments with a different default from the server's |
+| `task` | `true` runs the tool as a [background task](#long-running-tools), for a call that can outlast Claude's time limit |
 
 YAML anchors (`&name`, `*name`) avoid repeating a value, such as a set of list ids used by two tools.
+
+## Long-running tools
+
+Claude gives a connector's tool call about four minutes. A tool marked `task: true` can run for much longer:
+
+```yaml
+servers:
+  agents:
+    tools:
+      - source: run_agent
+        task: true
+```
+
+- **Claude gets a task at once.** When Claude's client can take tasks (it sends the MCP tasks extension, on protocol revision 2026-07-28), the call answers immediately with a task id. Claude's app then checks on the task and picks up the result when it's done.
+- **The gateway does the waiting.** It calls the server's tool over stdio and waits as long as the tool takes, so the server needs no task support of its own. Its progress messages become the task's status.
+- **Stopping the task stops the call.** Cancelling the task cancels the call to the server.
+- **Other clients get an ordinary call**, with the usual time limit.
+- **Tasks live in the gateway's memory.** A finished result is kept for 24 hours. Restarting the gateway loses tasks that are running or unread, and cancels the calls behind them.
+
+Only listed tools can be tasks, not a server's `expose_all` tools. A tool that can take longer than the time limit still needs something for clients without tasks, such as a way to check on the work later.
 
 ## Server instructions
 

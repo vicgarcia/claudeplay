@@ -13,10 +13,10 @@ from typing import Any, Callable
 
 from fastmcp import Client, FastMCP
 from fastmcp.client.transports import StdioTransport
-from fastmcp.server import create_proxy
 from fastmcp.server.middleware import Middleware, MiddlewareContext
+from fastmcp.server.providers.proxy import FastMCPProxy, ProxyClient
 
-from . import clock, config, guides, toolkit, winutil
+from . import clock, config, guides, tasks, toolkit, winutil
 
 log = logging.getLogger('claudeplay.gateway')
 
@@ -162,11 +162,30 @@ def _check_command(command: str) -> None:
         raise config.ConfigError('command not found')
 
 
+class Gateway(FastMCP):
+    ''' the gateway server: a FastMCP whose background tools (tasks.Background) are registered with the task worker
+
+    the worker registers the server's task tools when it starts, and the proxied tools behind them are not known then
+    '''
+    background: tuple[tasks.Background, ...] = ()
+
+    async def get_tasks(self):
+        return [*await super().get_tasks(), *self.background]
+
+
 def _mount(gw: FastMCP, server: config.ServerConfig) -> FastMCP:
     ''' proxy one stdio server and mount it under its name (tools become <name>_<tool>) '''
     transport = StdioTransport(command=server.command, args=list(server.args), env=server.env or None)
     # the backends run the mcp 1.x sdk, which rejects fastmcp 4's default server/discover handshake
-    proxy = create_proxy(transport, name=server.name, mode='legacy')
+    base = ProxyClient(transport, mode='legacy')
+
+    def client() -> Client:
+        # a fresh client per call, as fastmcp's own proxy makes; one made inside a background task relays the
+        # backend's progress to the task's status
+        relay = tasks.progress_relay()
+        return base.new() if relay is None else ProxyClient(transport, mode='legacy', progress_handler=relay)
+
+    proxy = FastMCPProxy(client_factory=client, name=server.name)
     gw.add_provider(proxy, namespace=server.name)
     return proxy
 
@@ -252,7 +271,7 @@ def build(
                 t.cancel()
             board.stop()
 
-    gw = FastMCP(
+    gw = Gateway(
         toolkit.NAME,
         instructions=None if raw else tk.instructions_for(cfg) or None,
         auth=auth,
@@ -268,7 +287,14 @@ def build(
             gw.add_tool(guides.tool(tk.guides))
             log.info('%d guides: %s', len(tk.guides), ', '.join(g.name for g in tk.guides))
         gw.add_tool(clock.tool())
-        gw.add_transform(toolkit.Catalog(tk.entries(), tk.passthrough(), tuple(tk.servers), own=own))
+        # task: true tools of enabled servers; without any, the gateway doesn't offer tasks at all
+        enabled = {s.name for s in cfg.servers if s.enabled}
+        gw.background = tuple(tasks.Background.named(e.name) for e in tk.entries() if e.task and e.server in enabled)
+        if gw.background:
+            gw.add_extension(tasks.extension())
+            log.info('background tasks: %s', ', '.join(b.name for b in gw.background))
+        background = {b.name: b for b in gw.background}
+        gw.add_transform(toolkit.Catalog(tk.entries(), tk.passthrough(), tuple(tk.servers), own=own, background=background))
 
     for server in cfg.servers:
         if not server.enabled:
