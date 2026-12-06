@@ -19,6 +19,7 @@ The sparkle icon's colour shows the overall state:
 | **Copy connector URL** | Copies the address to give Claude |
 | **Open config folder** | Opens `~/.claudeplay`, with `config.yaml` and `toolkit.yaml` |
 | **Open logs folder** | Opens `%LOCALAPPDATA%\claudeplay\logs` |
+| **Show instructions** | Opens the server instructions the running gateway sends Claude in Notepad. They are rewritten as each server finishes starting, so reopen after the icon turns green to see them complete |
 | **Quit** | Stops everything and closes the tray |
 
 If the tunnel dies, the tray retries every 15 seconds and shows orange until it's back.
@@ -60,6 +61,7 @@ Configuration and credentials are in `~/.claudeplay`, and `CLAUDEPLAY_HOME` over
 | `~/.claudeplay/toolkit.yaml` | Which tools Claude sees, and the text added to them |
 | `~/.claudeplay/guides/` | Guides, one markdown file each, read by Claude on demand ([how](guides.md)) |
 | `~/.claudeplay/status.json` | The gateway's current state, read by the tray |
+| `~/.claudeplay/instructions.md` | The server instructions the gateway sends Claude, rewritten whenever they change (empty with `--raw`) |
 | `~/.claudeplay/oauth/` | Encrypted client registrations and tokens |
 | `~/.claudeplay/cloudflared/` | The tunnel's credentials file, `<tunnel-id>.json` (and `cert.pem` if you copied it) |
 | `logs\claudeplay.log` | Gateway and tray log, rotated at 1 MB with 5 kept |

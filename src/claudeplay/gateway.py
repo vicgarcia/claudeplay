@@ -103,6 +103,17 @@ class StatusBoard:
             log.warning('could not write status file: %s', type(e).__name__)
 
 
+def write_instructions(path: Path | None, text: str) -> None:
+    ''' mirror the instructions sessions get to a file, so a person can read exactly what claude is told '''
+    if path is None:
+        return
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8', newline='')
+    except OSError as e:
+        log.warning('could not write instructions file: %s', type(e).__name__)
+
+
 def read_status(path: Path | None = None) -> dict[str, Any] | None:
     ''' the last status snapshot, or None if there is none or it is unreadable '''
     try:
@@ -188,6 +199,7 @@ def build(
     auth: Any = None,
     extra_middleware: tuple[Middleware, ...] = (),
     raw: bool = False,
+    instructions_path: Path | None = None,
 ) -> tuple[FastMCP, StatusBoard]:
     ''' build the gateway; a server that cannot be set up is marked failed and the rest still serve
 
@@ -207,6 +219,7 @@ def build(
         if not raw:
             # takes effect for every session that starts from now on
             gw.instructions = tk.instructions_for(cfg, backend_instructions) or None
+            write_instructions(instructions_path, gw.instructions or '')
 
     @asynccontextmanager
     async def lifespan(_server: FastMCP):
@@ -225,6 +238,8 @@ def build(
         lifespan=lifespan,
         middleware=[*extra_middleware, ToolLogMiddleware()],
     )
+    # written in raw mode too (empty), so a file from an earlier run never stands in for this one
+    write_instructions(instructions_path, gw.instructions or '')
     if not raw:
         for problem in tk.guide_problems:
             log.warning('guide %s', problem)
@@ -253,7 +268,8 @@ def build(
 def serve(cfg: config.GatewayConfig, tk: toolkit.Toolkit | None = None, auth: Any = None, extra_middleware: tuple[Middleware, ...] = (), raw: bool = False) -> None:
     ''' run the gateway on the configured host and port until the process is stopped '''
     board = StatusBoard(config.status_path(), cfg.endpoint_url)
-    gw, board = build(cfg, tk, board=board, auth=auth, extra_middleware=extra_middleware, raw=raw)
+    gw, board = build(cfg, tk, board=board, auth=auth, extra_middleware=extra_middleware, raw=raw,
+                      instructions_path=config.instructions_path())
     log.info('gateway starting on %s:%d', cfg.host, cfg.port)
     # fastmcp leaves Host/Origin checks off by default. with them on, only localhost and the tunnel's
     # hostname get through. the origin is listed because the tunnel reaches us over plain http, so

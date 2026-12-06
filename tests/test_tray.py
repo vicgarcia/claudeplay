@@ -89,7 +89,7 @@ def test_server_label_shows_state_or_error():
 def test_menu_has_the_required_controls(app):
     labels = [item.text for item in app.build_menu().items if item.text]
     for expected in ('Start', 'Stop', 'Restart', 'Servers', 'Copy connector URL', 'Open config folder',
-                     'Quit'):
+                     'Show instructions', 'Quit'):
         assert expected in labels
     assert not any('kill' in label.lower() for label in labels)
 
@@ -131,6 +131,18 @@ def test_open_config_folder_and_open_logs_folder_open_different_folders(app, mon
     app.open_logs_folder()
     assert opened == [isolated_home, isolated_logs]
     assert isolated_home != isolated_logs and all(p.is_dir() for p in opened)
+
+
+def test_show_instructions_opens_the_file_in_notepad_once_there_is_one(app, monkeypatch):
+    launched, notes = [], []
+    monkeypatch.setattr(tray.subprocess, 'Popen', launched.append)
+    monkeypatch.setattr(app, 'notify', notes.append)
+    app.show_instructions()
+    assert launched == [] and len(notes) == 1
+    config.instructions_path().parent.mkdir(parents=True, exist_ok=True)
+    config.instructions_path().write_text('top level', encoding='utf-8')
+    app.show_instructions()
+    assert launched == [['notepad.exe', str(config.instructions_path())]]
 
 
 def test_single_instance_guard():

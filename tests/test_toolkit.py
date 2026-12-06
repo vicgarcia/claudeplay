@@ -258,6 +258,26 @@ def test_the_backends_own_instructions_reach_sessions_that_start_after_the_probe
     assert later == f'top level\n\n## obsidian\n\n{FAKE_INSTRUCTIONS}'
 
 
+def test_the_instructions_file_follows_what_sessions_get(tmp_path):
+    path = tmp_path / 'instructions.md'
+
+    async def go():
+        gw, board = gateway.build(obsidian_cfg(), toolkit.parse(TOP + EXPOSE_ALL, obsidian_cfg()), instructions_path=path)
+        early = path.read_bytes()
+        async with Client(gw, mode='legacy'):
+            await wait_for_probes(board)
+        async with Client(gw, mode='legacy') as later:
+            return early, later.initialize_result.instructions
+
+    early, later = asyncio.run(go())
+    assert early == b'top level'
+    # lf only, like the rest of the repo's text
+    assert path.read_bytes() == later.encode('utf-8') and b'\r' not in path.read_bytes()
+    # raw mode sends none, and says so rather than leaving the last run's file behind
+    gateway.build(obsidian_cfg(), raw=True, instructions_path=path)
+    assert path.read_text(encoding='utf-8') == ''
+
+
 def instructions_of(cfg, text, backend=None) -> str:
     return toolkit.parse(text, cfg).instructions_for(cfg, backend)
 

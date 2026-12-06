@@ -4,6 +4,7 @@ import ctypes
 import logging
 import math
 import os
+import subprocess
 import threading
 from pathlib import Path
 
@@ -106,6 +107,7 @@ class TrayApp:
             pystray.MenuItem('Copy connector URL', lambda _i, _m: self.copy_url()),
             pystray.MenuItem('Open config folder', lambda _i, _m: self.open_config_folder()),
             pystray.MenuItem('Open logs folder', lambda _i, _m: self.open_logs_folder()),
+            pystray.MenuItem('Show instructions', lambda _i, _m: self.show_instructions()),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem('Quit', lambda _i, _m: self.quit()),
         )
@@ -168,6 +170,18 @@ class TrayApp:
     def open_logs_folder(self) -> None:
         config.logs_dir().mkdir(parents=True, exist_ok=True)
         os.startfile(config.logs_dir())
+
+    def show_instructions(self) -> None:
+        ''' the server instructions the gateway sends claude, as it last wrote them, in notepad '''
+        path = config.instructions_path()
+        if not path.is_file():
+            self.notify('no instructions yet: start the gateway first')
+            return
+        try:
+            subprocess.Popen(['notepad.exe', str(path)])
+        except OSError as e:
+            log.warning('could not open notepad: %s', type(e).__name__)
+            self.notify(f'could not open notepad ({type(e).__name__})')
 
     def quit(self) -> None:
         self.sup.stop()
