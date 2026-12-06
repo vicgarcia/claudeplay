@@ -9,16 +9,19 @@ import time
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from fastmcp import Client, FastMCP
 from fastmcp.client.transports import StdioTransport
 from fastmcp.server import create_proxy
 from fastmcp.server.middleware import Middleware, MiddlewareContext
 
-from . import clock, config, guides, toolkit
+from . import clock, config, guides, toolkit, winutil
 
 log = logging.getLogger('claudeplay.gateway')
+
+# the handle number of the pipe the tray reads the instructions from; set by the supervisor
+INSTRUCTIONS_ENV = 'CLAUDEPLAY_INSTRUCTIONS_HANDLE'
 
 # how long a backend gets to start and list its tools before it is marked failed. uvx backends
 # resolve their environment and import everything first, which has taken over 30s; a dead one
@@ -103,23 +106,38 @@ class StatusBoard:
             log.warning('could not write status file: %s', type(e).__name__)
 
 
-def write_instructions(path: Path | None, text: str) -> None:
-    ''' mirror the instructions sessions get to a file, so a person can read exactly what claude is told '''
-    if path is None:
-        return
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding='utf-8', newline='')
-    except OSError as e:
-        log.warning('could not write instructions file: %s', type(e).__name__)
-
-
 def read_status(path: Path | None = None) -> dict[str, Any] | None:
     ''' the last status snapshot, or None if there is none or it is unreadable '''
     try:
         return json.loads((path or config.status_path()).read_text(encoding='utf-8'))
     except (OSError, json.JSONDecodeError):
         return None
+
+
+def instructions_pipe() -> Callable[[str], None] | None:
+    ''' a sender for the pipe the tray reads the instructions from, if the tray started us with one
+
+    one json string per line, so the tray holds them in memory and nothing is written to disk
+    '''
+    # popped so the backends, which inherit this environment, don't see a handle that isn't theirs
+    handle = os.environ.pop(INSTRUCTIONS_ENV, '')
+    if not handle:
+        return None
+    try:
+        out = winutil.open_inherited(int(handle))
+    except (OSError, ValueError) as e:
+        log.warning('could not open the instructions pipe: %s', type(e).__name__)
+        return None
+
+    def send(text: str) -> None:
+        try:
+            out.write(json.dumps(text) + '\n')
+            out.flush()
+        except OSError as e:
+            # the tray has gone; serving goes on without it
+            log.warning('could not send instructions to the tray: %s', type(e).__name__)
+
+    return send
 
 
 class ToolLogMiddleware(Middleware):
@@ -199,9 +217,11 @@ def build(
     auth: Any = None,
     extra_middleware: tuple[Middleware, ...] = (),
     raw: bool = False,
-    instructions_path: Path | None = None,
+    on_instructions: Callable[[str], None] | None = None,
 ) -> tuple[FastMCP, StatusBoard]:
     ''' build the gateway; a server that cannot be set up is marked failed and the rest still serve
+
+    on_instructions gets the instructions sessions are given ('' for none), now and each time a probe changes them
 
     by default only the tools listed in the toolkit are visible (with none given, nothing);
     raw=True exposes every backend tool as <server>_<tool>
@@ -219,7 +239,8 @@ def build(
         if not raw:
             # takes effect for every session that starts from now on
             gw.instructions = tk.instructions_for(cfg, backend_instructions) or None
-            write_instructions(instructions_path, gw.instructions or '')
+            if on_instructions is not None:
+                on_instructions(gw.instructions or '')
 
     @asynccontextmanager
     async def lifespan(_server: FastMCP):
@@ -238,8 +259,8 @@ def build(
         lifespan=lifespan,
         middleware=[*extra_middleware, ToolLogMiddleware()],
     )
-    # written in raw mode too (empty), so a file from an earlier run never stands in for this one
-    write_instructions(instructions_path, gw.instructions or '')
+    if on_instructions is not None:
+        on_instructions(gw.instructions or '')
     if not raw:
         for problem in tk.guide_problems:
             log.warning('guide %s', problem)
@@ -269,7 +290,7 @@ def serve(cfg: config.GatewayConfig, tk: toolkit.Toolkit | None = None, auth: An
     ''' run the gateway on the configured host and port until the process is stopped '''
     board = StatusBoard(config.status_path(), cfg.endpoint_url)
     gw, board = build(cfg, tk, board=board, auth=auth, extra_middleware=extra_middleware, raw=raw,
-                      instructions_path=config.instructions_path())
+                      on_instructions=instructions_pipe())
     log.info('gateway starting on %s:%d', cfg.host, cfg.port)
     # fastmcp leaves Host/Origin checks off by default. with them on, only localhost and the tunnel's
     # hostname get through. the origin is listed because the tunnel reaches us over plain http, so

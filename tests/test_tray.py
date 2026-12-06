@@ -29,6 +29,9 @@ class StubSupervisor:
     def tunnel_state(self):
         return supervisor.TUNNEL_OFF
 
+    def instructions(self):
+        return 'top level' if self._alive else None
+
     def check_tunnel(self):
         pass
 
@@ -133,16 +136,18 @@ def test_open_config_folder_and_open_logs_folder_open_different_folders(app, mon
     assert isolated_home != isolated_logs and all(p.is_dir() for p in opened)
 
 
-def test_show_instructions_opens_the_file_in_notepad_once_there_is_one(app, monkeypatch):
-    launched, notes = [], []
-    monkeypatch.setattr(tray.subprocess, 'Popen', launched.append)
+def test_show_instructions_opens_a_window_on_what_the_gateway_sent(app, monkeypatch):
+    shown, notes = [], []
+    monkeypatch.setattr(tray.viewer, 'show', lambda text, title: shown.append((text, title)))
     monkeypatch.setattr(app, 'notify', notes.append)
+    item = next(i for i in app.build_menu().items if i.text == 'Show instructions')
+    assert not item.enabled
     app.show_instructions()
-    assert launched == [] and len(notes) == 1
-    config.instructions_path().parent.mkdir(parents=True, exist_ok=True)
-    config.instructions_path().write_text('top level', encoding='utf-8')
+    assert shown == [] and len(notes) == 1
+    app.sup.start()
+    assert item.enabled
     app.show_instructions()
-    assert launched == [['notepad.exe', str(config.instructions_path())]]
+    assert shown == [('top level', 'claudeplay: instructions')]
 
 
 def test_single_instance_guard():

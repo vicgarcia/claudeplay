@@ -31,8 +31,9 @@ Because the tray runs inside a Windows job object, killing or crashing it also t
 | `auth.py` | The OAuth proxy, allow-list and encrypted token store |
 | `supervisor.py` | Starts, stops and watches the gateway and tunnel |
 | `tray.py` | Icon and menu |
+| `viewer.py` | The read-only text window for **Show instructions** |
 | `autostart.py` | The logon shortcut |
-| `winutil.py` | Single-instance lock, job object, port owner, clipboard |
+| `winutil.py` | Single-instance lock, job object, port owner, clipboard, the pipe to the gateway |
 | `logs.py` | Rotating log setup |
 
 ## The life of a tool call
@@ -67,6 +68,8 @@ On startup, the gateway connects to each backend and lists its tools, with a 120
 The same probe checks `toolkit.yaml` against the backend ([what it checks](toolkit.md#checks-at-startup)) and reads the backend's own server instructions.
 
 Server instructions are set on the FastMCP server after each probe, not when it is built, because a backend's instructions are only known once it has started. Sessions that start from then on get them.
+
+The gateway also sends each new version of the instructions to the tray, for **Show instructions**, over a pipe the supervisor creates when it starts the gateway. The pipe's write end is the only handle the gateway inherits, and its number is passed in `CLAUDEPLAY_INSTRUCTIONS_HANDLE`. The gateway removes that variable and makes the handle uninheritable before starting any backend, so the pipe ends when the gateway does. The tray keeps only the latest version, in memory, and hands it to the read-only window (`viewer.py`, its own process, so Tk stays off the tray's thread) over the window's stdin. The instructions are never written to disk. They can't come from the gateway's own endpoint: that requires sign-in, and the tunnel's traffic also arrives from localhost.
 
 The results go to `status.json`, written atomically. The tray reads that file, which means the gateway needs no health endpoint on its public port. Each run writes a run id that the supervisor generated, so a stale file from an earlier run can't be mistaken for the current state. It doesn't use the process id, because a uv environment's `python.exe` is a launcher with a different id from the real interpreter.
 

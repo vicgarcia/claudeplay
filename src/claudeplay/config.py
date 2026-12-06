@@ -47,11 +47,6 @@ def status_path() -> Path:
     return home_dir() / 'status.json'
 
 
-def instructions_path() -> Path:
-    ''' the server instructions the running gateway sends claude, written so the tray can show them '''
-    return home_dir() / 'instructions.md'
-
-
 def default_config_path() -> Path:
     return home_dir() / CONFIG_NAME
 
