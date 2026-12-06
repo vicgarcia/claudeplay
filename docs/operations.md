@@ -66,7 +66,7 @@ Configuration and credentials are in `~/.claudeplay`, and `CLAUDEPLAY_HOME` over
 | `logs\claudeplay.log` | Gateway and tray log, rotated at 1 MB with 5 kept |
 | `logs\cloudflared.log` | Tunnel log, including its errors. Moved to `.log.1` at tunnel start once over 500 KB |
 
-Tool calls are logged by tool name, duration and outcome, never arguments or results, so the log shows that a tool ran but not what it did.
+Tool calls are logged by tool name, duration and outcome, never arguments or results, so the log shows that a tool ran but not what it did. A call that becomes a [background task](toolkit.md#long-running-tools) answers at once, so it's logged twice: `tool=<name>` with a few milliseconds when the task is created, then `task tool=<name>` with the run's real duration and outcome (`ok`, `error` or `cancelled`) when it ends.
 
 ## Replacing a secret
 

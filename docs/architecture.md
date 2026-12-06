@@ -92,6 +92,8 @@ claude.ai --tools/call--> gateway: Background tool --> task id, at once
 - **In memory, no Redis.** `TasksExtension(url='memory://')` keeps tasks in the gateway process, which is the only one serving them. A task is kept for 24 hours (`tasks.KEEP`); Claude asks for a finished result to be kept at least an hour.
 - **Progress:** FastMCP relays a backend's progress from the backend client's receive loop, which can't reach the task. So a client made inside a task gets `tasks.progress_relay()`, which writes each progress message to the task's status.
 - **Cancelling** the task cancels the worker's call, which sends the backend a cancellation.
+- **A long run runs once.** Docket hands a task not finished within its redelivery timeout (`tasks.REDELIVERY`, 5 minutes) to a worker again, unless the worker keeps renewing its claim, which it does four times a period while the task runs. A test runs a task through several timeouts and checks the backend was called once, so an upgrade that broke this would show before an agent run started twice.
+- **Logged when it ends.** The tool-call log sees only the call that creates the task, which answers in milliseconds. So `Background` logs the run itself when it ends: `task tool=<name> ms=<duration> result=ok|error|cancelled`, with no arguments or results.
 - **Other clients** (no tasks extension, or an older protocol) get the `Background` tool's ordinary call.
 - **The extension is only added when there are task tools**, so a gateway without them offers no tasks.
 

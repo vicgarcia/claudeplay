@@ -1,7 +1,9 @@
 '''background tasks: a task: true tool answers a task-capable client with a task, and runs in the gateway'''
 
 import asyncio
+import logging
 import time
+from datetime import timedelta
 
 import pytest
 from fastmcp import Client
@@ -147,6 +149,64 @@ def test_tasks_work_over_the_authenticated_http_endpoint():
     version, text = asyncio.run(go())
     assert version == '2026-07-28'
     assert text == 'waited 2 steps'
+
+
+def test_a_run_longer_than_the_redelivery_timeout_runs_once(tmp_path, monkeypatch):
+    ''' docket hands a task that outlives the timeout to a worker again unless the worker renews its claim; a long
+    agent run started twice would do everything twice '''
+    calls = tmp_path / 'calls'
+    monkeypatch.setattr(tasks, 'REDELIVERY', timedelta(milliseconds=300))
+
+    async def steps(client):
+        # about 2 seconds: several timeouts over
+        task = await call_tool_task(client, 'long_wait', {'steps': 5})
+        return (await task.result()).content[0].text
+
+    assert run(steps, servers=(slow(env={'FAKE_CALLS': str(calls)}),)) == 'waited 5 steps'
+    assert calls.read_text().splitlines() == ['wait']
+
+
+LOGGED = TASKED + '''      - source: fail
+        task: true
+'''
+
+
+def task_log(caplog) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.getMessage().startswith('task tool=')]
+
+
+def test_a_task_logs_how_its_run_ended_but_not_its_arguments_or_result(caplog):
+    caplog.set_level(logging.INFO, logger='claudeplay')
+
+    async def steps(client):
+        await (await call_tool_task(client, 'long_wait', {'steps': 2})).result()
+        try:
+            await (await call_tool_task(client, 'fail', {'steps': 4242})).result()
+        except Exception:
+            pass
+        cancelled = await call_tool_task(client, 'long_wait', {'steps': 20})
+        await asyncio.sleep(0.5)
+        await cancelled.cancel()
+        await cancelled.wait(timeout=10)
+
+    run(steps, text=LOGGED)
+    ok, error, cancelled = task_log(caplog)
+    assert ok.startswith('task tool=long_wait ms=') and ok.endswith('result=ok')
+    # 2 steps take 0.8s, so the time is the run's, not the call that made the task
+    assert float(ok.split('ms=')[1].split()[0]) >= 700
+    assert error.startswith('task tool=fail ms=') and 'result=error' in error
+    assert cancelled.startswith('task tool=long_wait ms=') and cancelled.endswith('result=cancelled')
+    assert '4242' not in caplog.text and 'waited 2 steps' not in caplog.text and 'it went wrong' not in caplog.text
+
+
+def test_an_ordinary_call_to_a_task_tool_is_not_logged_as_a_task(caplog):
+    caplog.set_level(logging.INFO, logger='claudeplay')
+
+    async def steps(client):
+        return (await client.call_tool('long_wait', {'steps': 1})).content[0].text
+
+    assert run(steps, mode='legacy') == 'waited 1 steps'
+    assert task_log(caplog) == []
 
 
 def test_a_background_tool_whose_server_has_not_started_says_so():
