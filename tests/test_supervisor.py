@@ -18,7 +18,7 @@ def write_config(tmp_path, port: int):
         f"servers:\n  a:\n    command: '{sys.executable}'\n    args: ['{FAKE_SERVER}']\n"
         f"  off:\n    command: '{sys.executable}'\n    enabled: false\n"
     )
-    (tmp_path / 'toolkit.yaml').write_text('servers:\n  a: {}\n  off: {}\n')
+    (tmp_path / 'toolkit.yaml').write_text('instructions: from the toolkit\nservers:\n  a: {}\n  off: {}\n')
     return path
 
 
@@ -58,11 +58,25 @@ def test_start_reports_running_then_stop_frees_the_port(sup):
     assert wait_for(lambda: not winutil.port_in_use(sup.cfg.host, sup.cfg.port), 10)
 
 
+def test_the_gateway_sends_its_instructions_over_a_pipe_not_a_file(sup, isolated_home):
+    assert sup.instructions() is None
+    sup.start()
+    # through the venv launcher to the real interpreter, which is what the tray runs
+    assert wait_for(lambda: sup.instructions() == 'from the toolkit'), sup.instructions()
+    assert not any('instructions' in p.name for p in isolated_home.rglob('*'))
+    sup.restart()
+    assert wait_for(lambda: sup.instructions() == 'from the toolkit'), sup.instructions()
+    sup.stop()
+    assert sup.instructions() is None
+
+
 def test_unexpected_exit_is_reported_as_crashed(sup):
     sup.start()
     assert wait_for(lambda: sup.state() == supervisor.RUNNING), (sup.state(), sup.servers())
     Supervisor.kill_tree(sup._proc.pid)
     assert wait_for(lambda: sup.state() == supervisor.CRASHED, 10)
+    # the pipe ends with the gateway, so there are no instructions to show
+    assert wait_for(lambda: sup._instructions is None, 10) and sup.instructions() is None
 
 
 def test_start_refuses_when_port_is_taken_and_names_the_owner(tmp_path):

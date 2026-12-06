@@ -19,6 +19,7 @@ The sparkle icon's colour shows the overall state:
 | **Copy connector URL** | Copies the address to give Claude |
 | **Open config folder** | Opens `~/.claudeplay`, with `config.yaml` and `toolkit.yaml` |
 | **Open logs folder** | Opens `%LOCALAPPDATA%\claudeplay\logs` |
+| **Show instructions** | Shows the server instructions the running gateway gives Claude, in a read-only window you can select and copy from. Each server's part arrives once it has started, so the title says when some are still starting. Nothing is saved to disk |
 | **Quit** | Stops everything and closes the tray |
 
 If the tunnel dies, the tray retries every 15 seconds and shows orange until it's back.

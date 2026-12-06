@@ -10,7 +10,7 @@ from pathlib import Path
 import pystray
 from PIL import Image, ImageDraw
 
-from . import config, supervisor, toolkit, winutil
+from . import config, supervisor, toolkit, viewer, winutil
 from .supervisor import Supervisor
 
 log = logging.getLogger('claudeplay.tray')
@@ -106,6 +106,8 @@ class TrayApp:
             pystray.MenuItem('Copy connector URL', lambda _i, _m: self.copy_url()),
             pystray.MenuItem('Open config folder', lambda _i, _m: self.open_config_folder()),
             pystray.MenuItem('Open logs folder', lambda _i, _m: self.open_logs_folder()),
+            pystray.MenuItem('Show instructions', lambda _i, _m: self.show_instructions(),
+                             enabled=lambda _item: self.running()),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem('Quit', lambda _i, _m: self.quit()),
         )
@@ -168,6 +170,22 @@ class TrayApp:
     def open_logs_folder(self) -> None:
         config.logs_dir().mkdir(parents=True, exist_ok=True)
         os.startfile(config.logs_dir())
+
+    def show_instructions(self) -> None:
+        ''' the server instructions the running gateway gives claude, held in memory, in a read-only window '''
+        text = self.sup.instructions()
+        if text is None:
+            self.notify('the gateway is not running')
+            return
+        title = 'claudeplay: instructions'
+        # each server's part arrives when it has started, so say when some may still be missing
+        if self.sup.state() == supervisor.STARTING:
+            title += ' (servers still starting)'
+        try:
+            viewer.show(text, title)
+        except OSError as e:
+            log.warning('could not open the instructions window: %s', type(e).__name__)
+            self.notify(f'could not open the instructions window ({type(e).__name__})')
 
     def quit(self) -> None:
         self.sup.stop()

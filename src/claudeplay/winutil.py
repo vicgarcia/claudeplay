@@ -1,9 +1,12 @@
-'''small windows helpers: single-instance mutex, port ownership, clipboard, hidden subprocesses'''
+'''small windows helpers: single-instance mutex, port ownership, clipboard, hidden subprocesses, a pipe to a child'''
 
 import ctypes
+import msvcrt
+import os
 import re
 import socket
 import subprocess
+from typing import TextIO
 
 CREATE_NO_WINDOW = 0x08000000
 ERROR_ALREADY_EXISTS = 183
@@ -53,6 +56,31 @@ def port_owner(port: int) -> str:
 def pid_alive(pid: int) -> bool:
     out = run_hidden(['tasklist', '/FI', f'PID eq {pid}', '/FO', 'CSV', '/NH']).stdout
     return f'"{pid}"' in out
+
+
+def child_pipe() -> tuple[int, int, int]:
+    ''' a one-way pipe from a child to us: (our read fd, the write fd to close once the child has started, its handle)
+
+    only the write end's handle is inheritable, and passing_only() limits the child to it
+    '''
+    read_fd, write_fd = os.pipe()
+    handle = msvcrt.get_osfhandle(write_fd)
+    os.set_handle_inheritable(handle, True)
+    return read_fd, write_fd, handle
+
+
+def passing_only(handle: int) -> subprocess.STARTUPINFO:
+    ''' startup info that hands a child this one handle and no other inheritable one (needs close_fds=True) '''
+    info = subprocess.STARTUPINFO()
+    info.lpAttributeList = {'handle_list': [handle]}
+    return info
+
+
+def open_inherited(handle: int) -> TextIO:
+    ''' the write end a parent passed by handle number; made uninheritable first, so our own children (the
+    backends) can't hold the pipe open after we exit and keep the parent from seeing its end '''
+    os.set_handle_inheritable(handle, False)
+    return os.fdopen(msvcrt.open_osfhandle(handle, 0), 'w', encoding='utf-8', newline='\n')
 
 
 def copy_to_clipboard(text: str) -> None:

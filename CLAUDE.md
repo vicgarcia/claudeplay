@@ -16,8 +16,9 @@ src/claudeplay/
   auth.py        OAuthProxy fronting github, AllowListVerifier, encrypted token store
   supervisor.py  runs the gateway and the cloudflared tunnel as child processes; state from status.json
   tray.py        pystray menu and icon
+  viewer.py      read-only tk text window, its own process (text over stdin), for Show instructions
   autostart.py   Startup-folder shortcut
-  winutil.py     mutex, port owner, clipboard, kill-on-close job
+  winutil.py     mutex, port owner, clipboard, kill-on-close job, the instructions pipe to the gateway
   logs.py        rotating file logging
   cli.py         argparse subcommands
 tests/           pytest; tests/fake_*.py are stdio backends on tests/stdio_mcp.py, a stdlib-only mcp server that starts fast
@@ -53,6 +54,7 @@ Both files are strict: unknown keys fail, and errors name the file and key path,
 - `uvicorn.access` is disabled because it would log OAuth callback query strings.
 - Never log arguments, results, tokens or env values. Error messages name the key, not its value. Don't print config files, the oauth store or the tunnel credentials.
 - pystray inspects callback arity: no default-arg lambdas in menu items.
+- **Instructions reach the tray over a pipe**, never a file: the supervisor passes only the write handle (`handle_list`, number in `CLAUDEPLAY_INSTRUCTIONS_HANDLE`), and the gateway pops the variable and makes the handle uninheritable before backends start, or a backend would hold the pipe open past the gateway. It survives the venv launcher (a test covers it). The gateway's endpoint can't serve them: it needs sign-in, and tunnel traffic is also from localhost.
 - **Smart App Control must be off.** Everything uv installs (launchers, interpreters, `.pyd` extensions) is unsigned, so it runs only on reputation, which changes without warning; it has no per-app exceptions. Don't work around it with `python -c`/`pythonw -m` launches: run the installed `.exe` entry points. A silent failure to start shows in the `Microsoft-Windows-CodeIntegrity/Operational` event log.
 - When patching files from shell scripts, backslash escapes get mangled by the tool layer; use the Edit/Write tools for anything with `\n` in it.
 

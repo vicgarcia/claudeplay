@@ -258,6 +258,25 @@ def test_the_backends_own_instructions_reach_sessions_that_start_after_the_probe
     assert later == f'top level\n\n## obsidian\n\n{FAKE_INSTRUCTIONS}'
 
 
+def test_on_instructions_hears_what_sessions_get_now_and_after_each_probe():
+    heard = []
+
+    async def go():
+        gw, board = gateway.build(obsidian_cfg(), toolkit.parse(TOP + EXPOSE_ALL, obsidian_cfg()), on_instructions=heard.append)
+        early = list(heard)
+        async with Client(gw, mode='legacy'):
+            await wait_for_probes(board)
+        async with Client(gw, mode='legacy') as later:
+            return early, later.initialize_result.instructions
+
+    early, later = asyncio.run(go())
+    assert early == ['top level'] and heard[-1] == later
+    # raw mode sends none, and says so
+    heard.clear()
+    gateway.build(obsidian_cfg(), raw=True, on_instructions=heard.append)
+    assert heard == ['']
+
+
 def instructions_of(cfg, text, backend=None) -> str:
     return toolkit.parse(text, cfg).instructions_for(cfg, backend)
 

@@ -1,9 +1,11 @@
 '''start, stop and observe the gateway as a child process'''
 
+import json
 import logging
 import os
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -46,6 +48,7 @@ class Supervisor:
         self._run_id = ''
         self._tunnel: subprocess.Popen | None = None
         self._tunnel_started = 0.0
+        self._instructions: str | None = None
 
     def command(self) -> list[str]:
         ''' full interpreter path, because PATH at logon differs from an interactive shell '''
@@ -68,17 +71,48 @@ class Supervisor:
         except FileNotFoundError:
             pass
         self._run_id = uuid.uuid4().hex
-        self._proc = subprocess.Popen(
-            self.command(),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=winutil.CREATE_NO_WINDOW,
-            env={**os.environ, 'CLAUDEPLAY_RUN_ID': self._run_id},
-        )
+        self._instructions = None
+        # the gateway sends the instructions it serves down this pipe; they're kept in memory, never on disk
+        read_fd, write_fd, handle = winutil.child_pipe()
+        try:
+            self._proc = subprocess.Popen(
+                self.command(),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=winutil.CREATE_NO_WINDOW,
+                close_fds=True,
+                startupinfo=winutil.passing_only(handle),
+                env={**os.environ, 'CLAUDEPLAY_RUN_ID': self._run_id, gateway.INSTRUCTIONS_ENV: str(handle)},
+            )
+        except OSError:
+            os.close(read_fd)
+            raise
+        finally:
+            # the gateway has its own copy now; ours would keep the pipe from ever reaching its end
+            os.close(write_fd)
+        threading.Thread(target=self._read_instructions, args=(read_fd, self._run_id), daemon=True).start()
         self._wanted = True
         log.info('gateway started, pid %d', self._proc.pid)
         self.start_tunnel()
+
+    def _read_instructions(self, read_fd: int, run_id: str) -> None:
+        ''' keep the latest instructions the gateway of this run sent, until it exits and the pipe ends '''
+        try:
+            with os.fdopen(read_fd, encoding='utf-8') as pipe:
+                for line in pipe:
+                    if run_id != self._run_id:
+                        return
+                    self._instructions = json.loads(line)
+        except (OSError, ValueError) as e:
+            log.warning('could not read instructions from the gateway: %s', type(e).__name__)
+        finally:
+            if run_id == self._run_id:
+                self._instructions = None
+
+    def instructions(self) -> str | None:
+        ''' the instructions the running gateway gives sessions ('' for none), or None when it isn't running '''
+        return self._instructions if self.alive() else None
 
     # the tunnel
 

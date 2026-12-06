@@ -29,6 +29,9 @@ class StubSupervisor:
     def tunnel_state(self):
         return supervisor.TUNNEL_OFF
 
+    def instructions(self):
+        return 'top level' if self._alive else None
+
     def check_tunnel(self):
         pass
 
@@ -89,7 +92,7 @@ def test_server_label_shows_state_or_error():
 def test_menu_has_the_required_controls(app):
     labels = [item.text for item in app.build_menu().items if item.text]
     for expected in ('Start', 'Stop', 'Restart', 'Servers', 'Copy connector URL', 'Open config folder',
-                     'Quit'):
+                     'Show instructions', 'Quit'):
         assert expected in labels
     assert not any('kill' in label.lower() for label in labels)
 
@@ -131,6 +134,20 @@ def test_open_config_folder_and_open_logs_folder_open_different_folders(app, mon
     app.open_logs_folder()
     assert opened == [isolated_home, isolated_logs]
     assert isolated_home != isolated_logs and all(p.is_dir() for p in opened)
+
+
+def test_show_instructions_opens_a_window_on_what_the_gateway_sent(app, monkeypatch):
+    shown, notes = [], []
+    monkeypatch.setattr(tray.viewer, 'show', lambda text, title: shown.append((text, title)))
+    monkeypatch.setattr(app, 'notify', notes.append)
+    item = next(i for i in app.build_menu().items if i.text == 'Show instructions')
+    assert not item.enabled
+    app.show_instructions()
+    assert shown == [] and len(notes) == 1
+    app.sup.start()
+    assert item.enabled
+    app.show_instructions()
+    assert shown == [('top level', 'claudeplay: instructions')]
 
 
 def test_single_instance_guard():
