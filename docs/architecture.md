@@ -24,7 +24,7 @@ Because the tray runs inside a Windows job object, killing or crashing it also t
 |---|---|
 | `cli.py` | Commands. Decides whether the gateway may run without auth |
 | `config.py` | Paths, parses and validates `config.yaml` (pydantic, unknown keys are errors), edits it in place (ruamel.yaml), masks secrets for display |
-| `gateway.py` | Builds the FastMCP server, mounts the backends, checks their health, logs tool calls |
+| `gateway.py` | Builds the FastMCP server, mounts the backends, checks their health |
 | `toolkit.py` | Loads and validates `toolkit.yaml`, checks it against what a server really lists, and the transform that presents the tools |
 | `tasks.py` | Background tasks for `task: true` tools: the tasks extension, the `Background` tool and the progress relay |
 | `guides.py` | Reads the guides folder and builds `read_guide` |
@@ -35,6 +35,7 @@ Because the tray runs inside a Windows job object, killing or crashing it also t
 | `viewer.py` | The read-only text window for **Show instructions** |
 | `autostart.py` | The logon shortcut |
 | `winutil.py` | Single-instance lock, job object, port owner, clipboard, the pipe to the gateway |
+| `audit.py` | The audit log: who sent each HTTP request and MCP message, and from where |
 | `logs.py` | Rotating log setup |
 
 ## The life of a tool call
@@ -47,7 +48,7 @@ Say you ask Claude for yesterday's journal entry:
 4. **The gateway checks the token.** No valid token gets a 401, and a token for anyone not on the allow-list is rejected.
 5. **The toolkit resolves the name.** `read_journal_entry` maps to the mounted tool `obsidian_read_journal_entry`. A name that `toolkit.yaml` doesn't expose is unknown, even if the backend has it.
 6. **The proxy calls the backend.** It sends the call over stdio to `obsidian-mcp.exe`, which reads the file.
-7. **The result goes back the same way.** The log records `tool=read_journal_entry ms=12 result=ok`, without the arguments or content.
+7. **The result goes back the same way.** `claudeplay.log` records `tool=read_journal_entry ms=12 result=ok`. `audit.log` records the call with its arguments, the GitHub user, and the address it came from, plus a line for the HTTP request that carried it. Neither records the result.
 
 ## The gateway
 
@@ -93,7 +94,7 @@ claude.ai --tools/call--> gateway: Background tool --> task id, at once
 - **Progress:** FastMCP relays a backend's progress from the backend client's receive loop, which can't reach the task. So a client made inside a task gets `tasks.progress_relay()`, which writes each progress message to the task's status.
 - **Cancelling** the task cancels the worker's call, which sends the backend a cancellation.
 - **A long run runs once.** Docket hands a task not finished within its redelivery timeout (`tasks.REDELIVERY`, 5 minutes) to a worker again, unless the worker keeps renewing its claim, which it does four times a period while the task runs. A test runs a task through several timeouts and checks the backend was called once, so an upgrade that broke this would show before an agent run started twice.
-- **Logged when it ends.** The tool-call log sees only the call that creates the task, which answers in milliseconds. So `Background` logs the run itself when it ends: `task tool=<name> ms=<duration> result=ok|error|cancelled`, with no arguments or results.
+- **Logged when it ends.** The tool-call log sees only the call that creates the task, which answers in milliseconds. So `Background` logs the run itself when it ends: `task tool=<name> ms=<duration> result=ok|error|cancelled`, and a `task` line in `audit.log`. The arguments are on the audit line for the call that created the task; results are never logged.
 - **Other clients** (no tasks extension, or an older protocol) get the `Background` tool's ordinary call.
 - **The extension is only added when there are task tools**, so a gateway without them offers no tasks.
 

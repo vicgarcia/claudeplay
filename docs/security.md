@@ -23,7 +23,8 @@ claudeplay puts a shell on your laptop behind a public URL. This page covers wha
 | No-auth refused with a tunnel | The gateway won't start without sign-in while a tunnel is enabled, or on a non-loopback address |
 | Toolkit | Tools of a server that `toolkit.yaml` doesn't expose can't be called, even by name. A server with `expose_all` exposes all of its tools, so use it only for servers you trust |
 | Hard-to-guess hostname | Cuts down on scanner traffic. This is noise reduction, not a secret |
-| Masked secrets and quiet logs | `check` hides secrets, and logs never contain arguments, results or OAuth codes |
+| Audit log | Every request is logged with its source address, GitHub account and, for tool calls, arguments, so access you didn't make shows up ([how to read it](operations.md#the-audit-log)) |
+| Masked secrets | `check` hides secrets. Logs never contain results, tokens, OAuth codes or query strings, and arguments under secret-looking keys are redacted |
 | Encrypted token store | Tokens on disk are encrypted with a key derived from `jwt_signing_key` |
 | Pinned versions | The fastmcp version range and windows-mcp version are fixed, so a restart doesn't pull new code |
 
@@ -59,6 +60,10 @@ Tool descriptions and instructions from your servers are passed to Claude unchan
 | Cloudflare | Request contents, because HTTPS ends at its edge and the tunnel carries the traffic to you |
 | GitHub | That you signed in to this app. Your numeric id is public anyway |
 | Pinboard, Microsoft, and any other service a server talks to | What each server sends them |
+
+## The audit log is private data
+
+`audit.log` records tool arguments, so it holds whatever Claude sends your tools: journal text, file paths and contents, and shell commands. Treat it like the vault itself: don't paste it into chats or attach it to issues. Only values under secret-looking keys are redacted, so a secret that Claude puts in an ordinary argument, such as a password in a shell command, is logged as written. Old logs rotate out after about 100 MB.
 
 ## Secrets
 

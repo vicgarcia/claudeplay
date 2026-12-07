@@ -17,7 +17,7 @@ from key_value.aio.stores.filetree import (
 )
 from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
 
-from . import config
+from . import audit, config
 
 log = logging.getLogger('claudeplay.auth')
 
@@ -42,7 +42,9 @@ class AllowListVerifier(TokenVerifier):
             return None
         if not is_allowed(verified, self._allowed):
             # the numeric id is public information and is what you need to diagnose a lockout
-            log.warning('rejected github user id %s (not in allow-list)', verified.subject)
+            where = audit.current()
+            log.warning('rejected github user id %s (not in allow-list) from %s', verified.subject, where.get('ip') or 'unknown')
+            audit.event('auth', result='rejected', reason='not in allow-list', **{**where, **audit.user_of(verified)})
             return None
         return verified
 
