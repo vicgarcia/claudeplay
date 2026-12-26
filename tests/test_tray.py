@@ -54,7 +54,11 @@ def app(tmp_path):
     path.write_text("servers:\n  obsidian:\n    command: o.exe\n  pinboard:\n    command: p.exe\n    enabled: false\n")
     sup = StubSupervisor()
     sup.cfg = None
-    return tray.TrayApp(sup, config.load(path), path)
+    app = tray.TrayApp(sup, config.load(path), path)
+    yield app
+    # pystray names the window class after the icon's address and removes it only once the icon has run, so
+    # a later icon at the same address would fail to register its own
+    app.icon._unregister_class(app.icon._atom)
 
 
 def disc_colour(image):
