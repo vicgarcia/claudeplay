@@ -10,7 +10,7 @@ The sparkle icon's colour shows the overall state:
 | Amber | starting | The gateway is checking its servers |
 | Green | running | Everything enabled is up |
 | Orange | degraded | The gateway is up, but a server failed or the tunnel is down |
-| Red | crashed | The gateway exited unexpectedly. It does not restart by itself; choose **Start** |
+| Red | crashed | The gateway exited unexpectedly. `claudeplay.log` says why. It does not restart by itself; choose **Start** |
 
 | Menu item | What it does |
 |---|---|
@@ -33,7 +33,7 @@ Run these as `claudeplay <command>`.
 | `tray` | Runs the tray app, which starts the gateway. `--no-start` leaves it stopped |
 | `serve` | Runs only the gateway, in the foreground, with no tunnel. `--console` also logs to the terminal, `--raw` exposes every backend tool |
 | `status` | Shows the gateway's last status report |
-| `check` | Validates `config.yaml` and `toolkit.yaml`, shows the config with secrets masked, and counts the tools listed for each server |
+| `check` | Validates `config.yaml` and `toolkit.yaml`, shows the config with secrets masked, counts the tools listed for each server, and lists what would stop it from working: unfinished sign-in settings, a program that isn't there, missing tunnel credentials. Exits with 1 if it finds any |
 | `install` / `uninstall` | Adds or removes the shortcut that starts the tray at logon |
 | `genkey` | Prints a random signing key |
 
@@ -63,9 +63,12 @@ Configuration and credentials are in `~/.claudeplay`, and `CLAUDEPLAY_HOME` over
 | `~/.claudeplay/status.json` | The gateway's current state, read by the tray |
 | `~/.claudeplay/oauth/` | Encrypted client registrations and tokens |
 | `~/.claudeplay/cloudflared/` | The tunnel's credentials file, `<tunnel-id>.json` (and `cert.pem` if you copied it) |
-| `logs\claudeplay.log` | Gateway and tray log, rotated at 1 MB with 5 kept |
+| `logs\claudeplay.log` | Gateway log, including why it couldn't start. Rotated at 1 MB with 5 kept |
+| `logs\tray.log` | Tray log: starting and stopping the gateway and tunnel. Rotated the same way |
 | `logs\audit.log` | One JSON line per HTTP request and MCP message: who, from where, and the arguments. Rotated at 10 MB with 10 kept |
 | `logs\cloudflared.log` | Tunnel log, including its errors. Moved to `.log.1` at tunnel start once over 500 KB |
+
+Windows can't rotate a log that another program has open, so a log held open grows past its limit until it's released. No lines are lost.
 
 `claudeplay.log` has one line per tool call, with its name, duration and outcome. `audit.log` has the details: see [the audit log](#the-audit-log). A call that becomes a [background task](toolkit.md#long-running-tools) answers at once, so it's logged twice: `tool=<name>` with a few milliseconds when the task is created, then `task tool=<name>` with the run's real duration and outcome (`ok`, `error` or `cancelled`) when it ends.
 
@@ -89,7 +92,7 @@ Every line also says where the request came from, when that's known:
 | `user`, `login` | The GitHub numeric id and login of the token, for requests that are signed in |
 | `session`, `host`, `ua` | The MCP session id, the Host header, and the user agent |
 
-Arguments are logged as sent, except that values under keys such as `token`, `password` or `api_key` are replaced by `[redacted]`, and strings over 4096 characters are cut short. Results, response bodies, HTTP bodies, query strings and tokens are never logged.
+Arguments are logged as sent, except that values under keys such as `token`, `password`, `accessToken` or `private_key` are replaced by `[redacted]`, and strings over 4096 characters are cut short. Results, response bodies, HTTP bodies, query strings and tokens are never logged.
 
 ### Looking for access that isn't yours
 

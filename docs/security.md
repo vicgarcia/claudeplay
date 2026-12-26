@@ -24,7 +24,7 @@ claudeplay puts a shell on your laptop behind a public URL. This page covers wha
 | Toolkit | Tools of a server that `toolkit.yaml` doesn't expose can't be called, even by name. A server with `expose_all` exposes all of its tools, so use it only for servers you trust |
 | Hard-to-guess hostname | Cuts down on scanner traffic. This is noise reduction, not a secret |
 | Audit log | Every request is logged with its source address, GitHub account and, for tool calls, arguments, so access you didn't make shows up ([how to read it](operations.md#the-audit-log)) |
-| Masked secrets | `check` hides secrets. Logs never contain results, tokens, OAuth codes or query strings, and arguments under secret-looking keys are redacted |
+| Masked secrets | `check` hides secrets: every `env` value, and any server argument named like one, such as `--token x`. Put secrets in `env`, because it can't recognize one passed as a bare argument. Logs never contain results, tokens, OAuth codes or query strings, and arguments under secret-looking keys are redacted |
 | Encrypted token store | Tokens on disk are encrypted with a key derived from `jwt_signing_key` |
 | Pinned versions | The fastmcp version range and windows-mcp version are fixed, so a restart doesn't pull new code |
 

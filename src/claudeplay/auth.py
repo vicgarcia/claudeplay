@@ -25,7 +25,6 @@ GITHUB_AUTHORIZE = 'https://github.com/login/oauth/authorize'
 GITHUB_TOKEN = 'https://github.com/login/oauth/access_token'
 # read:user is enough to identify the account; the default 'user' scope also grants profile writes
 GITHUB_SCOPES = ['read:user']
-MIN_KEY_LENGTH = 32
 
 
 class AllowListVerifier(TokenVerifier):
@@ -91,14 +90,10 @@ def build(
 ) -> tuple[OAuthProxy, AuthMiddleware]:
     ''' the oauth proxy fronting github and the middleware enforcing the allow-list '''
     client_id, client_secret, signing_key = auth_cfg.client_id, auth_cfg.client_secret, auth_cfg.jwt_signing_key
-    if not client_id or not client_secret:
-        raise config.ConfigError('auth: client_id and client_secret are required')
-    if len(signing_key) < MIN_KEY_LENGTH:
-        raise config.ConfigError(f'auth: jwt_signing_key must be at least {MIN_KEY_LENGTH} characters')
+    config.check_auth(auth_cfg)
+    if not signing_key:
+        raise config.ConfigError(f'auth: jwt_signing_key must be at least {config.MIN_KEY_LENGTH} characters')
     allowed = {i for i in auth_cfg.allowed_user_ids if i > 0}
-    if not allowed:
-        # an empty allow-list would lock everyone out, but a missing one must never mean "allow all"
-        raise config.ConfigError('auth: allowed_user_ids must contain your numeric github user id')
 
     github = GitHubTokenVerifier(
         required_scopes=GITHUB_SCOPES,

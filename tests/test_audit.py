@@ -3,6 +3,7 @@ import json
 import logging
 
 import httpx2
+import pytest
 from conftest import fake, free_port, session, wait_for_probes
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
@@ -23,6 +24,13 @@ def test_scrub_redacts_secret_keys_and_cuts_long_strings():
     assert out['text'] == 'hi' and out['api_key'] == '[redacted]'
     assert out['nested'] == {'password': '[redacted]', 'max_tokens': 5}
     assert out['items'][0].endswith('...[+1000 chars]') and len(out['items'][0]) < len(long)
+
+
+def test_scrub_knows_secret_names_in_any_case_style():
+    secret = ['accessToken', 'clientSecret', 'private_key', 'apiKey', 'API_KEY', 'x-api-key', 'pwd', 'token_value']
+    plain = ['max_tokens', 'token_count', 'key', 'secretary', 'path']
+    out = audit.scrub({k: 'v' for k in secret + plain})
+    assert [k for k, v in out.items() if v == '[redacted]'] == secret
 
 
 def test_origin_trusts_cloudflare_only_from_loopback():
@@ -107,19 +115,65 @@ def test_http_requests_are_audited_with_their_origin_and_caller(caplog):
     assert 'Bearer' not in caplog.text and f'gh-{ME}' not in caplog.text
 
 
-def test_setup_writes_the_audit_log_to_its_own_file(tmp_path):
-    logs.setup(tmp_path)
+@pytest.fixture
+def clean_loggers():
+    ''' close whatever logs.setup attached '''
+    yield
+    for name in ('claudeplay', 'claudeplay.audit', 'fastmcp'):
+        logger = logging.getLogger(name)
+        for handler in logger.handlers:
+            handler.close()
+        logger.handlers = []
+        logger.propagate = True
+
+
+def rotating(path):
+    handler = logs.RotatingLog(path, maxBytes=2000, backupCount=3, encoding='utf-8')
+    handler.setFormatter(logging.Formatter('%(message)s'))
+    return handler
+
+
+def write_lines(handler, start, count):
+    for i in range(start, start + count):
+        handler.emit(logging.makeLogRecord({'msg': f'{i:04} {"x" * 95}'}))
+
+
+def lines_in(folder):
+    return sorted(line[:4] for f in folder.iterdir() for line in f.read_text(encoding='utf-8').splitlines())
+
+
+def test_a_log_held_open_elsewhere_loses_no_lines_and_rotates_once_released(tmp_path, monkeypatch):
+    path = tmp_path / 'audit.log'
+    handler = rotating(path)
     try:
-        audit.event('http', path='/x')
-        logging.getLogger('claudeplay.gateway').info('ops line')
-        for handler in logging.getLogger('claudeplay.audit').handlers + logging.getLogger('claudeplay').handlers:
-            handler.flush()
-        assert json.loads((tmp_path / logs.AUDIT_NAME).read_text(encoding='utf-8'))['path'] == '/x'
-        assert '/x' not in (tmp_path / logs.LOG_NAME).read_text(encoding='utf-8')
+        write_lines(handler, 0, 30)
+        assert (tmp_path / 'audit.log.1').exists()
+        before = {f.name for f in tmp_path.iterdir()}
+        with open(path, encoding='utf-8'):
+            write_lines(handler, 30, 100)
+            # everything is there, and the older logs were not shifted by the failed attempts
+            assert lines_in(tmp_path) == [f'{i:04}' for i in range(130)]
+            assert {f.name for f in tmp_path.iterdir()} == before
+        monkeypatch.setattr(logs, 'ROTATE_RETRY', 0.0)
+        handler._retry_at = 0.0
+        write_lines(handler, 130, 1)
+        assert path.stat().st_size < 2000
     finally:
-        for name in ('claudeplay', 'claudeplay.audit', 'fastmcp'):
-            logger = logging.getLogger(name)
-            for handler in logger.handlers:
-                handler.close()
-            logger.handlers = []
-            logger.propagate = True
+        handler.close()
+
+
+def test_the_tray_and_the_gateway_write_different_files(tmp_path, clean_loggers):
+    assert logs.setup(tmp_path, tray=True) == tmp_path / 'tray.log'
+    # the tray must not hold the gateway's files open, or they could never rotate
+    assert [f.name for f in tmp_path.iterdir()] == ['tray.log']
+    assert logs.setup(tmp_path) == tmp_path / 'claudeplay.log'
+
+
+def test_setup_writes_the_audit_log_to_its_own_file(tmp_path, clean_loggers):
+    logs.setup(tmp_path)
+    audit.event('http', path='/x')
+    logging.getLogger('claudeplay.gateway').info('ops line')
+    for handler in logging.getLogger('claudeplay.audit').handlers + logging.getLogger('claudeplay').handlers:
+        handler.flush()
+    assert json.loads((tmp_path / logs.AUDIT_NAME).read_text(encoding='utf-8'))['path'] == '/x'
+    assert '/x' not in (tmp_path / logs.LOG_NAME).read_text(encoding='utf-8')

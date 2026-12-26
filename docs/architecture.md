@@ -36,7 +36,7 @@ Because the tray runs inside a Windows job object, killing or crashing it also t
 | `autostart.py` | The logon shortcut |
 | `winutil.py` | Single-instance lock, job object, port owner, clipboard, the pipe to the gateway |
 | `audit.py` | The audit log: who sent each HTTP request and MCP message, and from where |
-| `logs.py` | Rotating log setup |
+| `logs.py` | Rotating log setup. The gateway and the tray write separate files, because Windows won't rename a file another process has open |
 
 ## The life of a tool call
 

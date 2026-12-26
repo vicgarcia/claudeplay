@@ -21,7 +21,7 @@ src/claudeplay/
   autostart.py   Startup-folder shortcut
   winutil.py     mutex, port owner, clipboard, kill-on-close job, the instructions pipe to the gateway
   audit.py       audit.log: a json line per http request (HttpLog, outermost asgi) and per mcp message (McpLog), with caller and source ip
-  logs.py        rotating file logging: claudeplay.log, and audit.log on its own handler
+  logs.py        rotating file logging: claudeplay.log and audit.log for the gateway, tray.log for the tray
   cli.py         argparse subcommands
 tests/           pytest; tests/fake_*.py are stdio backends on tests/stdio_mcp.py, a stdlib-only mcp server that starts fast
 config.example.yaml, toolkit.example.yaml    the shipped examples (tests parse them)
@@ -56,6 +56,8 @@ Both files are strict: unknown keys fail, and errors name the file and key path,
 - **Quiet errors:** yaml syntax errors and pydantic errors are reported without the text or values (a duplicate-key message would quote both), and `check_backend` problems name tools and arguments only.
 - **cloudflared runs by tunnel id** with `--credentials-file`, which needs no `cert.pem`; its output goes to `cloudflared.log` through our own file handle, rotated at tunnel start.
 - `uvicorn.access` is disabled because it would log OAuth callback query strings; `audit.HttpLog` logs the path only, never a query string or an http body.
+- **One process per log file.** Windows refuses to rename a file another process has open, and the standard rotating handler then drops every later line. The tray has its own `tray.log`, and `logs.RotatingLog` keeps writing to the full file until the rename works.
+- **The tray discards the gateway's stderr**, so `cmd_serve` logs whatever stops it from starting. `config.check_sign_in` is the one place that decides whether the gateway may serve; serve, the tray and `check` all use it.
 - **The audit log has tool arguments** (and every mcp message's params), so it can hold journal text and shell commands: values under secret-looking keys are redacted and long strings cut (`audit.scrub`). The caller's ip is `cf-connecting-ip`, trusted only from loopback. `HttpLog` is added in `Gateway.http_app` so it wraps fastmcp's host check and sign-in, and `McpLog` is the first fastmcp middleware so it sees calls the allow-list refuses.
 - Never log results, tokens or env values, and no arguments outside `audit.log`. Error messages name the key, not its value. Don't print config files, the oauth store or the tunnel credentials.
 - pystray inspects callback arity: no default-arg lambdas in menu items.

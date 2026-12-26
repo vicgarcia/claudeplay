@@ -206,6 +206,16 @@ def test_describe_masks_every_secret(tmp_path):
     assert 'abc' in text and '[42]' in text and 'PINBOARD_TOKEN=' in text and 'pinboard: disabled' in text
 
 
+def test_args_are_masked_only_where_a_name_says_they_are_secret():
+    args = ('--vault', 'C:/my vault', '--api-key', 'S1', '--token=S2', '-e', 'PINBOARD_TOKEN=S3', '--header=Authorization: S4',
+            'https://me:S5@host/x', '--url=https://host/x?api_key=S6&page=2', '--max-tokens', '50')
+    masked = config.mask_args(args)
+    assert len(masked) == len(args)
+    assert not any(f'S{n}' in arg for n in range(1, 7) for arg in masked)
+    assert masked[:3] == ['--vault', 'C:/my vault', '--api-key'] and masked[-2:] == ['--max-tokens', '50']
+    assert 'page=2' in masked[-3] and 'host/x' in masked[-4]
+
+
 TUNNEL_ID = '123e4567-e89b-12d3-a456-426614174000'
 
 

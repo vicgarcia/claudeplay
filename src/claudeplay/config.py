@@ -3,7 +3,9 @@
 import io
 import json
 import os
+import re
 import secrets
+import shutil
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,6 +24,8 @@ DEFAULT_CLOUDFLARED = 'C:/Program Files (x86)/cloudflared/cloudflared.exe'
 CONFIG_NAME = 'config.yaml'
 TOOLKIT_NAME = 'toolkit.yaml'
 
+LOOPBACK = {'127.0.0.1', 'localhost', '::1'}
+MIN_KEY_LENGTH = 32
 
 
 class ConfigError(Exception):
@@ -321,11 +325,94 @@ def tunnel_id(credentials: Path) -> str:
         raise ConfigError('tunnel: cannot find the tunnel id in the credentials file') from None
 
 
+def command_found(command: str) -> bool:
+    return shutil.which(command) is not None
+
+
+def check_auth(auth: AuthConfig) -> None:
+    ''' raise for sign-in settings the gateway can't run with; an empty signing key is fine, serve generates one '''
+    if not auth.client_id or not auth.client_secret:
+        raise ConfigError('auth: client_id and client_secret are required')
+    if auth.jwt_signing_key and len(auth.jwt_signing_key) < MIN_KEY_LENGTH:
+        raise ConfigError(f'auth: jwt_signing_key must be at least {MIN_KEY_LENGTH} characters')
+    if not any(i > 0 for i in auth.allowed_user_ids):
+        # an empty allow-list would lock everyone out, but a missing one must never mean "allow all"
+        raise ConfigError('auth: allowed_user_ids must contain your numeric github user id')
+
+
+def check_sign_in(cfg: GatewayConfig, insecure: bool = False) -> None:
+    ''' raise if the gateway would refuse to serve: bad auth settings, or none where they are required '''
+    if cfg.auth is not None:
+        check_auth(cfg.auth)
+    elif not (insecure or cfg.insecure_no_auth):
+        raise ConfigError('no auth section in the config; add one, or set insecure_no_auth: true under gateway for local use')
+    elif cfg.host not in LOOPBACK:
+        raise ConfigError(f'refusing to serve without authentication on {cfg.host}; use 127.0.0.1')
+    elif cfg.tunnel_enabled:
+        raise ConfigError('refusing to serve without authentication while a tunnel is enabled')
+
+
+def problems(cfg: GatewayConfig) -> list[str]:
+    ''' what would stop this config from working on this machine, found without starting anything '''
+    found = []
+    try:
+        check_sign_in(cfg)
+    except ConfigError as e:
+        found.append(str(e))
+    found += [f'servers.{s.name}: command not found: {s.command}' for s in cfg.servers if s.enabled and not command_found(s.command)]
+    if cfg.tunnel_enabled:
+        if not command_found(cfg.tunnel.command):
+            found.append(f'tunnel: command not found: {cfg.tunnel.command}')
+        try:
+            tunnel_id(tunnel_credentials(cfg.tunnel))
+        except ConfigError as e:
+            found.append(str(e))
+        if urlsplit(cfg.public_base_url).scheme != 'https':
+            found.append('gateway: public_base_url must be the https address of the tunnel')
+    return found
+
+
 MASK = '********'
+
+# names whose values are secret, matched on the end of a name in snake case: access_token but not max_tokens
+_SECRET_NAME = re.compile(
+    r'(^|_)(token|secret|password|passwd|pwd|passphrase|(api|access|private|signing|secret)_?key|'
+    r'authorization|cookie|credentials?)(_value)?$'
+)
+# name=value or name: value, but not the scheme of a url
+_ASSIGNMENT = re.compile(r'^([\w-]+)(\s*[=:](?!//)\s*)(.+)$', re.DOTALL)
+
+
+def is_secret_name(name: str) -> bool:
+    ''' true for a key, variable or flag that looks like it holds a secret, in snake, kebab or camel case '''
+    snake = re.sub(r'(?<=[a-z0-9])(?=[A-Z])', '_', name.strip('-')).replace('-', '_').lower()
+    return _SECRET_NAME.search(snake) is not None
+
+
+def _mask_arg(arg: str) -> str:
+    match = _ASSIGNMENT.match(arg)
+    if match:
+        name, sep, value = match.groups()
+        return f'{name}{sep}{MASK if is_secret_name(name) else _mask_arg(value)}'
+    # a url can hold a login, or a key in its query string
+    arg = re.sub(r'://[^/@\s]+@', f'://{MASK}@', arg)
+    return re.sub(r'([?&])([^=&]+)=([^&]*)', lambda m: f'{m[1]}{m[2]}={MASK if is_secret_name(m[2]) else m[3]}', arg)
+
+
+def mask_args(args: tuple[str, ...]) -> list[str]:
+    ''' command-line arguments with the values of secret-looking flags masked: --token x, --token=x, TOKEN=x '''
+    out, hide = [], False
+    for arg in args:
+        out.append(MASK if hide else _mask_arg(arg))
+        hide = not hide and arg.startswith('-') and is_secret_name(arg)
+    return out
 
 
 def describe(cfg: GatewayConfig) -> list[str]:
-    ''' the effective config as text, with every secret masked, safe to paste when debugging '''
+    ''' the effective config as text for debugging, with secrets masked
+
+    env values are always masked; args only where a name says they are secret, so secrets belong in env
+    '''
     lines = [f'endpoint: {cfg.endpoint_url}', f'listen:   {cfg.host}:{cfg.port}']
     if cfg.auth is None:
         lines.append('auth:     NONE (insecure_no_auth, local use only)' if cfg.insecure_no_auth else 'auth:     none')
@@ -342,7 +429,7 @@ def describe(cfg: GatewayConfig) -> list[str]:
         lines.append(f'server {s.name}: {"enabled" if s.enabled else "disabled"}')
         lines.append(f'  command {s.command}')
         if s.args:
-            lines.append(f'  args    {list(s.args)}')
+            lines.append(f'  args    {mask_args(s.args)}')
         # env values are where credentials live, so only their names are shown
         if s.env:
             lines.append(f'  env     {", ".join(f"{k}={MASK}" for k in s.env)}')

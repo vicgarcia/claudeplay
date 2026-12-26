@@ -11,7 +11,6 @@ endpoints carry codes, client secrets and tokens in them.
 
 import json
 import logging
-import re
 import time
 from datetime import UTC, datetime
 from typing import Any
@@ -19,17 +18,14 @@ from typing import Any
 from fastmcp.server.dependencies import get_access_token, get_http_request
 from fastmcp.server.middleware import Middleware, MiddlewareContext
 
+from . import config
+
 log = logging.getLogger('claudeplay.audit')
 ops = logging.getLogger('claudeplay.gateway')
 
 # a string argument longer than this is cut, so a whole file written through a tool doesn't fill the log
 ARG_LIMIT = 4096
 UA_LIMIT = 200
-
-LOOPBACK = {'127.0.0.1', '::1', 'localhost'}
-
-# keys whose values are redacted wherever they appear in a message's parameters
-SECRET_KEY = re.compile(r'(^|[_-])(token|secret|password|passwd|api[_-]?key|authorization|cookie|credentials?)$', re.IGNORECASE)
 
 
 def event(kind: str, **fields: Any) -> None:
@@ -41,7 +37,7 @@ def event(kind: str, **fields: Any) -> None:
 
 def scrub(value: Any, key: str = '') -> Any:
     ''' a copy of value safe to log: secret-looking keys redacted, long strings cut '''
-    if key and SECRET_KEY.search(key):
+    if key and config.is_secret_name(key):
         return '[redacted]'
     if isinstance(value, str):
         return value if len(value) <= ARG_LIMIT else f'{value[:ARG_LIMIT]}...[+{len(value) - ARG_LIMIT} chars]'
@@ -54,7 +50,7 @@ def scrub(value: Any, key: str = '') -> Any:
 
 def origin(headers: dict[str, str], peer: str) -> dict[str, str]:
     ''' where a request came from: the caller's address and what cloudflare says about it '''
-    forwarded = peer in LOOPBACK and bool(headers.get('cf-connecting-ip'))
+    forwarded = peer in config.LOOPBACK and bool(headers.get('cf-connecting-ip'))
     return {
         'ip': headers['cf-connecting-ip'] if forwarded else peer,
         'via': 'tunnel' if forwarded else 'direct',

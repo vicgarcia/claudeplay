@@ -4,7 +4,6 @@ import asyncio
 import json
 import logging
 import os
-import shutil
 import time
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
@@ -141,7 +140,7 @@ def instructions_pipe() -> Callable[[str], None] | None:
 
 
 def _check_command(command: str) -> None:
-    if shutil.which(command) is None:
+    if not config.command_found(command):
         raise config.ConfigError('command not found')
 
 

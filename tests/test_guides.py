@@ -162,7 +162,7 @@ def test_a_raw_gateway_has_neither_read_guide_nor_the_clock(tmp_path):
 # claudeplay check
 
 def check(tmp_path, capsys) -> str:
-    path = write(tmp_path, 'config.yaml', 'servers:\n  a:\n    command: x\n')
+    path = write(tmp_path, 'config.yaml', 'gateway:\n  insecure_no_auth: true\nservers:\n  a:\n    command: cmd\n')
     write(tmp_path, 'toolkit.yaml', 'servers:\n  a:\n    expose_all: true\n')
     with pytest.raises(SystemExit) as e:
         cli.main(['--config', str(path), 'check'])
