@@ -1,6 +1,6 @@
 # Security
 
-claudeplay puts a shell on your laptop behind a public URL. This page covers what protects it, what doesn't, and how to shut it off.
+claudeplay puts tools on your laptop, possibly including a shell, behind a public URL. This page covers what protects it, what doesn't, and how to shut it off.
 
 ## Turning it off
 
@@ -30,15 +30,15 @@ claudeplay puts a shell on your laptop behind a public URL. This page covers wha
 
 ## What your GitHub account now protects
 
-Anyone who gets into your GitHub account can sign in here and use every tool you expose, which with a shell tool such as the example's `pc_shell` means running commands as you on your laptop. Use two-factor authentication on GitHub.
+Anyone who gets into your GitHub account can sign in here and use every tool you expose, which with a shell tool such as the personal example's `pc_shell` means running commands as you on your laptop. Use two-factor authentication on GitHub.
 
 ## Accepted risks
 
-The owner has accepted these knowingly. They're written down so that later decisions are made with them in view.
+Running claudeplay means accepting these. The first applies only if you expose a shell or file tools.
 
 ### `pc_shell` and `pc_files` have full access
 
-These are the example's windows-mcp tools. They run as your user, with no folder or command limits. They can read `config.yaml`, the tunnel credentials in `~/.claudeplay/cloudflared`, browser data and anything else you can read. `pc_shell` isn't marked destructive, so the app may not ask before running it. `pc_files` is.
+These are the windows-mcp tools in the [personal example](../examples/personal). The starter example doesn't have them. They run as your user, with no folder or command limits. They can read `config.yaml`, the tunnel credentials in `~/.claudeplay/cloudflared`, browser data and anything else you can read. `pc_shell` isn't marked destructive, so the app may not ask before running it. `pc_files` is.
 
 claudeplay itself adds no limits to any server's tools, including file tools: a server that can read or write anywhere in a vault can do that for Claude. Limits belong in the server.
 

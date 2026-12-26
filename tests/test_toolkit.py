@@ -15,7 +15,8 @@ from conftest import obsidian, session, wait_for_probes
 from fake_obsidian import FAKE_INSTRUCTIONS
 
 ROOT = Path(__file__).parent.parent
-EXAMPLE = ROOT / 'toolkit.example.yaml'
+PERSONAL = ROOT / 'examples' / 'personal'
+EXAMPLE = PERSONAL / 'toolkit.example.yaml'
 
 # everything the fake obsidian has, under its own names, in backend order
 OBSIDIAN_TOOLS = ['get_todays_date', 'list_journal_entries_by_year_and_month', 'read_journal_entry', 'append_to_journal_entry',
@@ -322,10 +323,18 @@ def test_instructions_for_uses_the_backends_text_only_for_servers_that_have_some
     assert instructions_of(cfg, text) == '## b\n\nextra'
 
 
-# the shipped example
+# the shipped examples
 
-def test_the_shipped_example_is_valid_against_the_example_config():
+def test_the_starter_example_works_together_and_needs_no_sign_in():
     example = ROOT / 'config.example.yaml'
+    cfg = config.parse(example.read_text(encoding='utf-8'), example.name)
+    config.check_sign_in(cfg)
+    starter = ROOT / 'toolkit.example.yaml'
+    assert toolkit.parse(starter.read_text(encoding='utf-8'), cfg, starter.name).counts() == {'time': 2}
+
+
+def test_the_personal_example_is_valid_against_the_example_config():
+    example = PERSONAL / 'config.example.yaml'
     cfg = config.parse(example.read_text(encoding='utf-8'), example.name)
     tk = toolkit.parse(EXAMPLE.read_text(encoding='utf-8'), cfg, EXAMPLE.name)
     assert tk.counts() == {'obsidian': 9, 'pinboard': 3, 'windows': 2}
@@ -339,7 +348,7 @@ def test_the_shipped_example_is_valid_against_the_example_config():
     assert 'web_fetch' not in tk.instructions
 
 
-def test_the_shipped_example_matches_the_fake_obsidian():
+def test_the_personal_example_matches_the_fake_obsidian():
     ''' every obsidian entry names real tools and arguments '''
     cfg = example_cfg()
 

@@ -35,7 +35,7 @@ description: How the user wants a weekly review written from their journal. Read
 4. Show the review to the user. Once they're happy with it, save it with add_note_to_journal_entry.
 ```
 
-The repo's [guides.example](../guides.example) folder has this guide in full and one for a reading list. Copy it to `guides` to start from them.
+The repo's [examples/personal/guides](../examples/personal/guides) folder has this guide in full and one for a reading list. They use the tools of the servers in that example.
 
 Then check it and make it live:
 

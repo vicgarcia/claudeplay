@@ -24,14 +24,14 @@ src/claudeplay/
   logs.py        rotating file logging: claudeplay.log and audit.log for the gateway, tray.log for the tray
   cli.py         argparse subcommands
 tests/           pytest; tests/fake_*.py are stdio backends on tests/stdio_mcp.py, a stdlib-only mcp server that starts fast
-config.example.yaml, toolkit.example.yaml    the shipped examples (tests parse them)
-guides.example/                              example guides for docs/guides.md (a test loads them)
+config.example.yaml, toolkit.example.yaml    the starter setup, which must work as copied (docs/quickstart.md)
+examples/personal/                           the author's setup, with guides (tests parse all of these)
 ```
 
 ## Commands
 
 ```bash
-uv run --extra test python -m pytest     # under a minute: tests spawn real gateways and backends
+uv run --extra test python -m pytest     # about a minute and a half: tests spawn real gateways and backends
 uv run python -m claudeplay check
 ```
 

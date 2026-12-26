@@ -47,9 +47,20 @@ Run these as `claudeplay <command>`.
 | `toolkit.yaml` | **Restart** in the tray, then reconnect the connector or start a new chat, so Claude re-reads the tool list |
 | Added, removed or renamed a guide, or changed a guide's description | **Restart** in the tray, then start a new chat. A guide's text alone needs nothing: it's read on every call |
 | `tunnel`, `port`, or added a new server under `servers:` | **Quit** and start the tray again, because it reads these when it launches |
-| claudeplay's dependencies | `uv tool install --force --editable .`, then quit and start the tray again |
+| claudeplay itself | [Upgrade](#upgrading) |
 
-With an editable install, code changes need only a restart.
+## Upgrading
+
+Choose **Quit** in the tray first, because Windows can't replace a program that's running. Then:
+
+```powershell
+uv tool upgrade claudeplay
+claudeplay check
+```
+
+Start the tray again from your Startup folder. The [changelog](../CHANGELOG.md) says what changed.
+
+`upgrade` follows whatever you installed. If you installed a tag, it stays on that tag, so install the new one instead: `uv tool install --force git+https://github.com/vicgarcia/claudeplay@<tag>`. `uv tool upgrade --all` also upgrades the servers you installed with uv. If one renamed a tool that `toolkit.yaml` lists, it shows as failed, with the tool named.
 
 ## Files
 
@@ -166,7 +177,7 @@ Run `claudeplay check` to see whether the guide is `ok` or skipped, and why. If 
 
 ### A laptop file tool can't find a path
 
-With the example's windows-mcp file tool (`pc_files`), use absolute paths. Relative ones resolve from the Desktop folder, not your home folder.
+With the personal example's windows-mcp file tool (`pc_files`), use absolute paths. Relative ones resolve from the Desktop folder, not your home folder.
 
 ## Testing without the public endpoint
 
@@ -191,10 +202,23 @@ npx @modelcontextprotocol/inspector --cli http://127.0.0.1:8766/mcp --transport 
 
 Add `--raw` after `serve` to see every backend tool under its internal name, with no `toolkit.yaml` needed.
 
-## Running the tests
+The inspector needs [Node.js](https://nodejs.org/). To run the tests, see [Contributing](../CONTRIBUTING.md).
 
-```powershell
-uv run --extra test python -m pytest
-```
+## Removing claudeplay
 
-They take under a minute, though many start real gateways and backends.
+Start with what's public, then clean up the laptop:
+
+1. In claude.ai, go to **Settings → Connectors** and remove the connector.
+2. Choose **Quit** in the tray.
+3. Delete the tunnel: `cloudflared tunnel delete claudeplay`. Then delete its DNS record in the Cloudflare dashboard, which that command leaves behind.
+4. Delete the OAuth App at [github.com/settings/developers](https://github.com/settings/developers).
+5. Remove the logon shortcut and the program:
+
+   ```powershell
+   claudeplay uninstall
+   uv tool uninstall claudeplay
+   ```
+
+6. Delete `~/.claudeplay`, which holds your settings and secrets, and `%LOCALAPPDATA%\claudeplay`, which holds the logs. Keep a copy of `toolkit.yaml` and `guides` if you might come back.
+
+If you don't use them for anything else, also remove cloudflared (`winget uninstall --id Cloudflare.cloudflared`), its `~/.cloudflared` folder, and the MCP servers you installed. If you moved a domain to Cloudflare only for this, you can point its nameservers back at your registrar.

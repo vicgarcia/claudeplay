@@ -1,6 +1,6 @@
 # Overview
 
-claudeplay lets the Claude iPhone app, including voice mode, use the MCP servers you run on a Windows laptop: your notes, tasks, bookmarks, files, a shell, or anything else with a stdio MCP server. It runs in the system tray and presents all of them to Claude as one custom connector.
+claudeplay lets Claude on your phone use the MCP servers you run on a Windows laptop: your notes, tasks, bookmarks, files, a shell, or anything else with a stdio MCP server. It runs in the system tray and presents all of them to Claude as one custom connector.
 
 ## Why it needs all these parts
 
@@ -47,7 +47,7 @@ Claude can use whatever your [toolkit](toolkit.md) exposes from those servers, p
 
 ## Still to confirm
 
-These haven't been tested end to end:
+These should work, but haven't been tested end to end:
 
 - Calling the tools from voice mode.
 - Using laptop file and shell tools while the laptop is actually locked.

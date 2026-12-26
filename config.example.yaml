@@ -1,6 +1,7 @@
-# claudeplay config: copy to ~/.claudeplay/config.yaml and fill in (CLAUDEPLAY_HOME changes the folder).
-# this file holds secrets once filled in; it lives outside the repo and is never committed.
-# `claudeplay check` prints it with every secret masked, for debugging.
+# claudeplay config: copy to ~/.claudeplay/config.yaml (CLAUDEPLAY_HOME changes the folder).
+# as it stands it runs one small server on this machine only, with no sign-in (docs/quickstart.md).
+# docs/setup.md fills in the rest, and then this file holds secrets: keep it out of any repo.
+# `claudeplay check` prints it with secrets masked, and lists anything missing.
 #
 # values are written directly, and unknown keys are errors.
 # toolkit.yaml, next to this file, says which of each server's tools claude sees.
@@ -8,53 +9,40 @@
 gateway:
   host: 127.0.0.1
   port: 8765
-  # public https url once the tunnel exists; leave as localhost for local use
+  # the public https url once the tunnel exists; localhost for local use
   public_base_url: http://localhost:8765
-  # local use without login while auth is not filled in; refused unless host is 127.0.0.1.
-  # refused while a tunnel is enabled.
-  # insecure_no_auth: true
+  # local use only: no sign-in. it has no effect once there is an auth section, and is refused with a tunnel
+  # or unless host is 127.0.0.1. remove it when you set up auth
+  insecure_no_auth: true
 
-# the tray runs this named tunnel next to the gateway. create it once with:
-#   cloudflared tunnel login
-#   cloudflared tunnel create claudeplay
-#   cloudflared tunnel route dns claudeplay <hostname>
-# then copy the <tunnel-id>.json it wrote (and nothing else) into ~/.claudeplay/cloudflared, and set
-# public_base_url above to https://<hostname>. leave this out for local use.
+# github sign-in, needed for the tunnel (docs/setup.md, step 4)
+# auth:
+#   client_id: ''
+#   client_secret: ''
+#   # numeric github user id(s) allowed in: https://api.github.com/users/<login> -> "id"
+#   allowed_user_ids: [0]
+#   # jwt_signing_key is generated and written here on first run; changing it logs out every client
+
+# the tray runs this named cloudflare tunnel next to the gateway (docs/setup.md, step 5)
 # tunnel:
 #   name: claudeplay
 #   command: C:/Program Files (x86)/cloudflared/cloudflared.exe
 #   # the credentials default to the one .json in ~/.claudeplay/cloudflared
 #   # credentials_file: C:/somewhere/<tunnel-id>.json
 
-auth:
-  # github oauth app (Settings > Developer settings > OAuth Apps)
-  client_id: ''
-  client_secret: ''
-  # numeric github user id(s) allowed in: https://api.github.com/users/<login> -> "id"
-  allowed_user_ids: [0]
-  # jwt_signing_key is generated and written here on first run; changing it logs out every client
-
 servers:
-  obsidian:
-    command: C:/Users/<you>/.local/bin/obsidian-mcp.exe
-    args: [--vault, C:/path/to/vault]
+  # a small server to start with: the time in any time zone. uvx downloads it on first use. the version is
+  # pinned, so a public connector does not pull new code on every start
+  time:
+    command: uvx
+    args: [mcp-server-time==2026.8.18]
     enabled: true
-    # "today" follows the laptop's time zone; set TZ here only to override it
-    # env: {TZ: America/New_York}
 
-  pinboard:
-    command: C:/Users/<you>/.local/bin/pinboard-mcp.exe
-    # pinboard-mcp checks its token at startup and exits if it is wrong
-    enabled: false
-    env:
-      # pinboard.in settings > password > api token, format username:TOKEN
-      PINBOARD_TOKEN: ''
-
-  windows:
-    # gives whoever signs in a shell and full file access on this pc, as you. pinned, so a public connector
-    # does not pull new code on every start.
-    command: C:/Users/<you>/.local/bin/uvx.exe
-    args: [windows-mcp==0.8.7, serve]
-    enabled: false
-    env:
-      ANONYMIZED_TELEMETRY: 'false'
+  # your own servers look like this. a full path is safest, because PATH at logon can differ from a terminal's
+  # notes:
+  #   command: C:/Users/<you>/.local/bin/my-notes-mcp.exe
+  #   args: [--folder, C:/path/to/notes]
+  #   enabled: true
+  #   env:
+  #     # secrets go here, not in args: env values are always masked by `claudeplay check`
+  #     NOTES_TOKEN: ''
