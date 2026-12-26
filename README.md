@@ -21,7 +21,7 @@ With a notes server connected, for example, you can be out for a walk and say:
 
 It fits if you run MCP servers on a Windows 11 PC that stays on, you want them in Claude's phone, web and desktop apps, and you have a domain you can put on Cloudflare (the free plan is enough). It's built for one person's own data.
 
-It doesn't fit if you need several users, macOS or Linux, or tools that drive the screen. Smart App Control has to be off, because it blocks the unsigned programs uv installs. [Overview](docs/overview.md) has the full list of limits.
+It doesn't fit if you need several users, or macOS or Linux. Tools that drive the desktop work only while the PC is left unlocked. Smart App Control has to be off, because it blocks the unsigned programs uv installs. [Overview](docs/overview.md) has the full list of limits.
 
 ## Get started
 

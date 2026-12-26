@@ -125,7 +125,9 @@ Under `servers:` in `config.yaml`, give each server its `command`, `args` and `e
 
 Each server's own documentation says what it needs: usually a path or two in `args`, and any keys or tokens in `env`. Each server's `env` values go only to that server's process, and nothing secret appears on a command line.
 
-> **Before enabling a shell or file server:** it gives whoever signs in a shell or full file access on the laptop. Read [Security](security.md) first.
+The examples include [windows-mcp](https://github.com/CursorTouch/Windows-MCP), for files, PowerShell and the desktop on the laptop. It needs no install, just the path to `uvx.exe`. Keep `ANONYMIZED_TELEMETRY: 'false'`, because telemetry is on otherwise. Its desktop tools work only while the laptop is unlocked; the display can be off.
+
+> **Before enabling windows-mcp, or any shell or file server:** it gives whoever signs in a shell and full file access on the laptop. Read [Security](security.md) first.
 
 ## 7. Start it
 

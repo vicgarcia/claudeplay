@@ -38,7 +38,9 @@ Running claudeplay means accepting these. The first applies only if you expose a
 
 ### Shell and file tools have full access
 
-The starter example has none. A typical shell or file server runs as your user, with no folder or command limits. It can read `config.yaml`, the tunnel credentials in `~/.claudeplay/cloudflared`, browser data and anything else you can read. Check how its tools are annotated: one that isn't marked destructive may run without the app asking first, and `toolkit.yaml` can set `destructive: true` on it.
+The starter example has none; windows-mcp, in the commented-out examples, has `pc_shell`, `pc_files` and desktop tools. A shell or file server like it runs as your user, with no folder or command limits. It can read `config.yaml`, the tunnel credentials in `~/.claudeplay/cloudflared`, browser data and anything else you can read. Check how its tools are annotated: one that isn't marked destructive may run without the app asking first, and `toolkit.yaml` can set `destructive: true` on it. In the example, `pc_files` is marked destructive and `pc_shell` isn't.
+
+Desktop tools need the laptop left unlocked, so anyone at the keyboard can use it too, and they act in your apps with your sign-ins.
 
 claudeplay itself adds no limits to any server's tools, including file tools: a server that can read or write anywhere in a vault can do that for Claude. Limits belong in the server.
 

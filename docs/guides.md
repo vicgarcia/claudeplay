@@ -76,7 +76,7 @@ The description is all Claude has when it decides whether to read a guide, so it
 
 ## Write a good guide
 
-- **Name tools as Claude sees them.** Use the names in Claude's tool list, which are the toolkit's names (`pc_shell`, not `RunCommand`, if you renamed it), and Claude will call the right ones.
+- **Name tools as Claude sees them.** Use the names in Claude's tool list, which are the toolkit's names (`pc_shell`, not `PowerShell`, if you renamed it), and Claude will call the right ones.
 - **Write what the tools don't already say.** Each tool's description already explains its arguments. A guide adds the order of steps, your choices and the result you want.
 - **Be specific about the result:** headings, how many items, what to leave out, and when to ask before saving or changing anything.
 - **Keep it short.** A guide is read in the middle of a task. A page of steps that Claude can follow beats a long essay.

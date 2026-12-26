@@ -327,6 +327,9 @@ def uncomment_servers(text: str) -> str:
     ''' the examples' commented-out servers, uncommented: a key alone on its line, and the lines indented under it '''
     out = []
     for line in text.splitlines():
+        if line == '  #':
+            out.append('')
+            continue
         rest = line[4:] if line.startswith('  # ') else None
         if rest is not None and (rest.startswith(' ') or re.fullmatch(r'[a-z_]+:', rest)):
             line = '  ' + rest
@@ -337,12 +340,13 @@ def uncomment_servers(text: str) -> str:
 def test_the_commented_out_examples_work_together():
     example = ROOT / 'config.example.yaml'
     cfg = config.parse(uncomment_servers(example.read_text(encoding='utf-8')), example.name)
-    assert [s.name for s in cfg.servers] == ['time', 'notes', 'bookmarks', 'shell']
+    assert [s.name for s in cfg.servers] == ['time', 'notes', 'bookmarks', 'windows']
     starter = ROOT / 'toolkit.example.yaml'
     tk = toolkit.parse(uncomment_servers(starter.read_text(encoding='utf-8')), cfg, starter.name)
-    assert tk.counts() == {'time': 2, 'notes': 3, 'bookmarks': 3, 'shell': 1}
+    assert tk.counts() == {'time': 2, 'notes': 3, 'bookmarks': 3, 'windows': 15}
     assert tk.passthrough() == ('notes',)
-    assert [e.name for e in tk.entries() if e.server == 'shell'] == ['pc_shell']
+    windows = [e.name for e in tk.entries() if e.server == 'windows']
+    assert windows[:3] == ['pc_files', 'pc_shell', 'Snapshot']
 
 
 # validation: the config is the catalog, so mistakes must fail loudly

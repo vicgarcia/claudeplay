@@ -173,6 +173,10 @@ The tray names the process holding the port. It's often an earlier `claudeplay s
 
 Check that its server is `ok` in `claudeplay status`, that `toolkit.yaml` lists it or sets `expose_all` for its server ([how](toolkit.md)), and that you've reconnected since the change. The tool counts in `status` are what the backend offers, not what Claude sees.
 
+### windows-mcp's file tool can't find a path
+
+With `pc_files`, use absolute paths. Relative ones resolve from the Desktop folder, not your home folder.
+
 ### Claude doesn't use a guide
 
 Run `claudeplay check` to see whether the guide is `ok` or skipped, and why. If it's `ok`, restart and start a new chat, then reword its description with the words you used. [Guides](guides.md#troubleshooting) has more.
