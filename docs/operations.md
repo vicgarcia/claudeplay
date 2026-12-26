@@ -2,7 +2,9 @@
 
 ## The tray
 
-The sparkle icon's colour shows the overall state:
+The sparkle icon's colour shows the state of everything at a glance:
+
+![The tray icon in grey, amber, green, orange and red, for stopped, starting, running, degraded and crashed](images/tray-states.png)
 
 | Colour | State | Meaning |
 |---|---|---|

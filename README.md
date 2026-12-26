@@ -14,10 +14,6 @@ With a notes server connected, for example, you can be out for a walk and say:
 >
 > **You:** Add a note that I found a supplier.
 
-The tray icon shows the state of everything at a glance:
-
-![The tray icon in grey, amber, green, orange and red, for stopped, starting, running, degraded and crashed](docs/images/tray-states.png)
-
 > [!WARNING]
 > This puts whatever you expose on the public internet, behind a login. If you expose a shell or file tools, anyone who gets into your GitHub account can run commands on your PC. Read [Security](docs/security.md) before you connect a tunnel, and use two-factor authentication on GitHub.
 
