@@ -4,7 +4,6 @@ import asyncio
 import json
 import logging
 import os
-import shutil
 import time
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
@@ -13,10 +12,10 @@ from typing import Any, Callable
 
 from fastmcp import Client, FastMCP
 from fastmcp.client.transports import StdioTransport
-from fastmcp.server.middleware import Middleware, MiddlewareContext
+from fastmcp.server.middleware import Middleware
 from fastmcp.server.providers.proxy import FastMCPProxy, ProxyClient
 
-from . import clock, config, guides, tasks, toolkit, winutil
+from . import audit, clock, config, guides, tasks, toolkit, winutil
 
 log = logging.getLogger('claudeplay.gateway')
 
@@ -140,25 +139,8 @@ def instructions_pipe() -> Callable[[str], None] | None:
     return send
 
 
-class ToolLogMiddleware(Middleware):
-    ''' logs tool name and timing only; arguments and results can hold vault content or secrets '''
-
-    async def on_call_tool(self, context: MiddlewareContext, call_next):
-        name = context.message.name
-        start = time.perf_counter()
-        try:
-            result = await call_next(context)
-        except Exception as e:
-            ms = (time.perf_counter() - start) * 1000
-            log.info('tool=%s ms=%.0f result=error type=%s', name, ms, type(e).__name__)
-            raise
-        ms = (time.perf_counter() - start) * 1000
-        log.info('tool=%s ms=%.0f result=ok', name, ms)
-        return result
-
-
 def _check_command(command: str) -> None:
-    if shutil.which(command) is None:
+    if not config.command_found(command):
         raise config.ConfigError('command not found')
 
 
@@ -171,6 +153,12 @@ class Gateway(FastMCP):
 
     async def get_tasks(self):
         return [*await super().get_tasks(), *self.background]
+
+    def http_app(self, *args, **kwargs):
+        ''' the http app with the request log outermost, outside the host check and sign-in '''
+        app = super().http_app(*args, **kwargs)
+        app.add_middleware(audit.HttpLog)
+        return app
 
 
 def _mount(gw: FastMCP, server: config.ServerConfig) -> FastMCP:
@@ -276,7 +264,8 @@ def build(
         instructions=None if raw else tk.instructions_for(cfg) or None,
         auth=auth,
         lifespan=lifespan,
-        middleware=[*extra_middleware, ToolLogMiddleware()],
+        # the audit log first, so calls the allow-list turns away are logged too
+        middleware=[audit.McpLog(), *extra_middleware],
     )
     if on_instructions is not None:
         on_instructions(gw.instructions or '')

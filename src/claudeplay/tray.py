@@ -121,8 +121,12 @@ class TrayApp:
             log.warning('could not show notification')
 
     def start(self) -> None:
+        self._launch(self.sup.start)
+
+    def _launch(self, action) -> None:
+        ''' start or restart the gateway, showing why if it can't be '''
         try:
-            self.sup.start()
+            action()
         except supervisor.PortInUse as e:
             log.warning('%s', e)
             self.notify(str(e))
@@ -136,11 +140,7 @@ class TrayApp:
         self.refresh()
 
     def restart(self) -> None:
-        try:
-            self.sup.restart()
-        except supervisor.PortInUse as e:
-            self.notify(str(e))
-        self.refresh()
+        self._launch(self.sup.restart)
 
     def toggle_server(self, name: str) -> None:
         enabled = not self.server_enabled(name)
@@ -199,7 +199,7 @@ class TrayApp:
         state = self.sup.state()
         if state != self._last_state:
             if state == supervisor.CRASHED:
-                self.notify('the gateway stopped unexpectedly; see the logs')
+                self.notify('the gateway stopped unexpectedly; claudeplay.log in the logs folder says why')
             elif state == supervisor.DEGRADED and self.sup.tunnel_state() == supervisor.TUNNEL_DOWN:
                 self.notify('the tunnel is down; retrying')
             self._last_state = state
@@ -228,7 +228,7 @@ def run(config_path=None, extra_args: list[str] | None = None, autostart_gateway
     ''' tray entry point; returns a process exit code '''
     from . import logs
 
-    logs.setup()
+    logs.setup(tray=True)
     guard = winutil.SingleInstance(MUTEX_NAME)
     if not guard.acquired:
         message_box('claudeplay is already running (look for its icon in the system tray).')
@@ -236,8 +236,9 @@ def run(config_path=None, extra_args: list[str] | None = None, autostart_gateway
     try:
         config_path = config_path or config.default_config_path()
         cfg = config.load(config_path)
-        # the gateway would refuse a bad toolkit.yaml and the tray would only show a crash, so say why here
+        # the gateway would refuse a bad toolkit.yaml or sign-in settings and the tray would only show a crash, so say why here
         toolkit.load(config_path, cfg)
+        config.check_sign_in(cfg, '--insecure-no-auth' in (extra_args or []))
     except config.ConfigError as e:
         message_box(f'cannot start: {e}')
         return 2

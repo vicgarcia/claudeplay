@@ -1,5 +1,4 @@
 import json
-import logging
 import sys
 import threading
 
@@ -84,17 +83,6 @@ def test_a_status_write_waits_out_a_reader_holding_the_file(monkeypatch):
     with config.status_path().open():
         board.set('a', gateway.FAILED, 'x')
     assert gateway.read_status()['servers']['a']['state'] == 'ok'
-
-
-def test_tool_calls_are_logged_with_name_and_timing_but_not_arguments(caplog):
-    caplog.set_level(logging.INFO, logger='claudeplay')
-    secret = 'my-private-journal-text'
-    _, _, results, _ = run(cfg_of(fake('a')), calls=[('a_echo', {'text': secret})])
-    assert results == [secret]
-    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith('tool=')]
-    assert len(lines) == 1
-    assert lines[0].startswith('tool=a_echo ms=') and 'result=ok' in lines[0]
-    assert secret not in caplog.text
 
 
 def test_status_overall_states():

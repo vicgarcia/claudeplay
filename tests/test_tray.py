@@ -54,7 +54,11 @@ def app(tmp_path):
     path.write_text("servers:\n  obsidian:\n    command: o.exe\n  pinboard:\n    command: p.exe\n    enabled: false\n")
     sup = StubSupervisor()
     sup.cfg = None
-    return tray.TrayApp(sup, config.load(path), path)
+    app = tray.TrayApp(sup, config.load(path), path)
+    yield app
+    # pystray names the window class after the icon's address and removes it only once the icon has run, so
+    # a later icon at the same address would fail to register its own
+    app.icon._unregister_class(app.icon._atom)
 
 
 def disc_colour(image):
@@ -118,6 +122,29 @@ def test_toggle_server_persists_and_restarts_only_when_running(app):
     saved = config.load(app.config_path)
     assert saved.server('pinboard').enabled is True and saved.server('obsidian').enabled is False
     assert app.sup.calls == ['start', 'restart']
+
+
+def test_a_restart_that_fails_says_so(app, monkeypatch):
+    notes = []
+    monkeypatch.setattr(app, 'notify', notes.append)
+
+    def fail():
+        raise PermissionError
+
+    monkeypatch.setattr(app.sup, 'restart', fail)
+    app.restart()
+    assert notes == ['could not start gateway (PermissionError)']
+
+
+def test_the_tray_explains_unfinished_sign_in_instead_of_crashing_the_gateway(tmp_path, monkeypatch):
+    shown = []
+    monkeypatch.setattr(tray, 'message_box', shown.append)
+    monkeypatch.setattr(tray, 'MUTEX_NAME', f'claudeplay-test-{uuid.uuid4().hex}')
+    path = tmp_path / 'config.yaml'
+    path.write_text("auth:\n  client_id: ''\n")
+    (tmp_path / 'toolkit.yaml').write_text('')
+    assert tray.run(path) == 2
+    assert len(shown) == 1 and 'client_id' in shown[0]
 
 
 def test_copy_url_uses_the_connector_endpoint(app, monkeypatch):

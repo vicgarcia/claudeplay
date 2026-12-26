@@ -175,7 +175,7 @@ def task_log(caplog) -> list[str]:
     return [r.getMessage() for r in caplog.records if r.getMessage().startswith('task tool=')]
 
 
-def test_a_task_logs_how_its_run_ended_but_not_its_arguments_or_result(caplog):
+def test_a_task_logs_how_its_run_ended_but_not_its_result(caplog):
     caplog.set_level(logging.INFO, logger='claudeplay')
 
     async def steps(client):
@@ -196,7 +196,8 @@ def test_a_task_logs_how_its_run_ended_but_not_its_arguments_or_result(caplog):
     assert float(ok.split('ms=')[1].split()[0]) >= 700
     assert error.startswith('task tool=fail ms=') and 'result=error' in error
     assert cancelled.startswith('task tool=long_wait ms=') and cancelled.endswith('result=cancelled')
-    assert '4242' not in caplog.text and 'waited 2 steps' not in caplog.text and 'it went wrong' not in caplog.text
+    # the audit log has the arguments of the call that made the task, but no result reaches any log
+    assert 'waited 2 steps' not in caplog.text and 'it went wrong' not in caplog.text
 
 
 def test_an_ordinary_call_to_a_task_tool_is_not_logged_as_a_task(caplog):

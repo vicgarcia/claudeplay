@@ -8,45 +8,52 @@ from pathlib import Path
 
 from . import clock, config, guides, logs, toolkit
 
-
-LOOPBACK = {'127.0.0.1', 'localhost', '::1'}
+log = logging.getLogger('claudeplay')
 
 
 def _path(path: str | None) -> Path:
     return Path(path) if path else config.default_config_path()
 
 
-def _load(path: str | None) -> config.GatewayConfig:
-    return config.load(_path(path))
-
-
 def cmd_serve(args: argparse.Namespace) -> int:
-    from . import gateway
     logs.setup(console=args.console)
-    cfg = _load(args.config)
-    # --raw is for debugging a backend and needs no toolkit
-    tk = None if args.raw else toolkit.load(_path(args.config), cfg)
-    if cfg.auth is not None:
-        from . import auth
-        if config.ensure_signing_key(_path(args.config)):
-            logging.getLogger('claudeplay').info('generated jwt_signing_key in the config file')
-            cfg = _load(args.config)
-        provider, allow_list = auth.build(cfg.auth, cfg.base_url)
-        gateway.serve(cfg, tk, auth=provider, extra_middleware=(allow_list,), raw=args.raw)
-    elif args.insecure_no_auth or cfg.insecure_no_auth:
-        if cfg.host not in LOOPBACK:
-            raise config.ConfigError(f'refusing to serve without authentication on {cfg.host}; use 127.0.0.1')
-        if cfg.tunnel_enabled:
-            raise config.ConfigError('refusing to serve without authentication while a tunnel is enabled')
-        logging.getLogger('claudeplay').warning('serving WITHOUT authentication (local use only)')
-        gateway.serve(cfg, tk, raw=args.raw)
-    else:
-        raise config.ConfigError('no auth section in the config; add one, or set insecure_no_auth: true under gateway for local use')
+    # under the tray stderr goes nowhere, so whatever stops the gateway has to be in the log
+    try:
+        _serve(args)
+    except config.ConfigError as e:
+        log.error('cannot start: %s', e)
+        raise
+    except Exception as e:
+        # exception class only: messages can echo command lines
+        log.error('gateway stopped: %s', type(e).__name__)
+        raise
     return 0
 
 
+def _serve(args: argparse.Namespace) -> None:
+    from . import gateway
+    path = _path(args.config)
+    cfg = config.load(path)
+    # --raw is for debugging a backend and needs no toolkit
+    tk = None if args.raw else toolkit.load(path, cfg)
+    config.check_sign_in(cfg, args.insecure_no_auth)
+    if cfg.auth is None:
+        log.warning('serving WITHOUT authentication (local use only)')
+        gateway.serve(cfg, tk, raw=args.raw)
+        return
+    from . import auth
+    if config.ensure_signing_key(path):
+        log.info('generated jwt_signing_key in the config file')
+        cfg = config.load(path)
+    provider, allow_list = auth.build(cfg.auth, cfg.base_url)
+    gateway.serve(cfg, tk, auth=provider, extra_middleware=(allow_list,), raw=args.raw)
+
+
 def cmd_check(args: argparse.Namespace) -> int:
-    ''' show the effective config with secrets masked, and what would start, without launching anything '''
+    ''' show the effective config with secrets masked, and what would start, without launching anything
+
+    returns 1 if something would stop it from working
+    '''
     path = _path(args.config)
     cfg = config.load(path)
     print(f'config:   {path}')
@@ -66,19 +73,27 @@ def cmd_check(args: argparse.Namespace) -> int:
             listed = f'every tool exposed, {counts[server.name]} of them changed'
         else:
             listed = f'{counts[server.name]} tools listed'
-        print(f'  {server.name}: {"ok" if server.enabled else "disabled"}, {listed}')
+        state = 'disabled' if not server.enabled else 'ok' if config.command_found(server.command) else 'command not found'
+        print(f'  {server.name}: {state}, {listed}')
     folder = config.guides_path(path)
     if not tk.guides and not tk.guide_problems:
         print(f'guides:   {folder} (none, so read_guide is not offered)')
-        return 0
-    print(f'guides:   {folder}')
+    else:
+        print(f'guides:   {folder}')
     for guide in tk.guides:
         long = len(guide.description) > guides.LONG_DESCRIPTION
         note = f', but its description is over {guides.LONG_DESCRIPTION} characters and every description is always in context' if long else ''
         print(f'  {guide.name}: ok{note}')
     for problem in tk.guide_problems:
         print(f'  {problem}')
-    return 0
+    problems = config.problems(cfg)
+    if not problems:
+        print('no problems found')
+        return 0
+    print('problems:')
+    for problem in problems:
+        print(f'  {problem}')
+    return 1
 
 
 def cmd_tray(args: argparse.Namespace) -> int:
@@ -120,7 +135,7 @@ def cmd_status(_args: argparse.Namespace) -> int:
 
 
 def cmd_genkey(_args: argparse.Namespace) -> int:
-    ''' print a random value suitable for CLAUDEPLAY_JWT_KEY '''
+    ''' print a random value suitable for jwt_signing_key '''
     print(secrets.token_urlsafe(48))
     return 0
 
@@ -145,7 +160,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser('uninstall', help='stop starting the tray at logon').set_defaults(func=cmd_uninstall)
     sub.add_parser('status', help='show the gateway status').set_defaults(func=cmd_status)
 
-    check = sub.add_parser('check', help='validate config.yaml and toolkit.yaml')
+    check = sub.add_parser('check', help='validate config.yaml and toolkit.yaml, and look for the programs and files they need')
     check.set_defaults(func=cmd_check)
     genkey = sub.add_parser('genkey', help='print a random signing key')
     genkey.set_defaults(func=cmd_genkey)

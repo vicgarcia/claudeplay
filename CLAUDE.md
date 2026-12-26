@@ -9,7 +9,7 @@ Two goals pull in the same direction: a claudeplay that anyone can run over thei
 ```
 src/claudeplay/
   config.py      config.yaml: pydantic validation (unknown keys are errors), in-place edits (ruamel.yaml round trip), masked describe, paths (home_dir, logs_dir)
-  gateway.py     fastmcp gateway: one FastMCPProxy provider per server, probe + toolkit check, status board, tool-call logging
+  gateway.py     fastmcp gateway: one FastMCPProxy provider per server, probe + toolkit check, status board
   toolkit.py     toolkit.yaml: loader and validation, Entry, Catalog transform (passthrough by default), instructions assembly
   tasks.py       task: true tools: the in-memory tasks extension, the Background tool that runs them, the progress relay
   guides.py      the guides folder: markdown files with a yaml description block, and the read_guide tool
@@ -20,7 +20,8 @@ src/claudeplay/
   viewer.py      read-only tk text window, its own process (text over stdin), for Show instructions
   autostart.py   Startup-folder shortcut
   winutil.py     mutex, port owner, clipboard, kill-on-close job, the instructions pipe to the gateway
-  logs.py        rotating file logging
+  audit.py       audit.log: a json line per http request (HttpLog, outermost asgi) and per mcp message (McpLog), with caller and source ip
+  logs.py        rotating file logging: claudeplay.log and audit.log for the gateway, tray.log for the tray
   cli.py         argparse subcommands
 tests/           pytest; tests/fake_*.py are stdio backends on tests/stdio_mcp.py, a stdlib-only mcp server that starts fast
 config.example.yaml, toolkit.example.yaml    the shipped examples (tests parse them)
@@ -46,7 +47,7 @@ Both files are strict: unknown keys fail, and errors name the file and key path,
 
 - **`mode='legacy'` is required** on every `ProxyClient`/`Client` that talks to a backend. fastmcp 4 defaults to a `server/discover` handshake that the mcp 1.x backends reject, and the proxy then lists zero tools silently. The front connection is the modern protocol, which tasks need.
 - **Proxies refuse tasks** (every proxied tool is `forbidden`), so a `task: true` tool is the gateway's own `tasks.Background`, forwarding to the presented proxied tool. The task worker registers task tools at startup, before backends list theirs, which is why `Gateway.get_tasks` adds them rather than the transform. fastmcp's progress relay can't reach a task from the backend client's receive loop, so the client factory binds `tasks.progress_relay()` when it builds a client inside one.
-- **A task past docket's redelivery timeout** (`tasks.REDELIVERY`) is run again unless the worker renews its lease; docket does, and `test_a_run_longer_than_the_redelivery_timeout_runs_once` fails (the backend runs several times) if an upgrade stops it. The tool-call middleware only sees the call that creates a task, so `Background.run` logs the run's end (`task tool=...`).
+- **A task past docket's redelivery timeout** (`tasks.REDELIVERY`) is run again unless the worker renews its lease; docket does, and `test_a_run_longer_than_the_redelivery_timeout_runs_once` fails (the backend runs several times) if an upgrade stops it. The tool-call middleware only sees the call that creates a task, so `Background.run` logs the run's end (`task tool=...`, and a `task` audit line).
 - **Mount per server** with `add_provider(proxy, namespace=name)`. A multi-server `mcpServers` config only prefixes tools when there is more than one server. Tools are `<server>_<tool>` inside the gateway; the toolkit strips the prefix for Claude.
 - The proxy **swallows backend startup errors** and lists nothing, so the probe treats zero tools as failed.
 - **uv venv `python.exe` is a launcher**: the pid from `Popen` is not the interpreter's pid. The supervisor matches status files by `CLAUDEPLAY_RUN_ID`, not pid, and stops with `taskkill /T`.
@@ -54,8 +55,11 @@ Both files are strict: unknown keys fail, and errors name the file and key path,
 - **Config edits** use ruamel.yaml in round-trip mode. It pins a trailing comment to its column, so `set_enabled` shifts the comment when the value's length changes, keeping a toggle byte-for-byte.
 - **Quiet errors:** yaml syntax errors and pydantic errors are reported without the text or values (a duplicate-key message would quote both), and `check_backend` problems name tools and arguments only.
 - **cloudflared runs by tunnel id** with `--credentials-file`, which needs no `cert.pem`; its output goes to `cloudflared.log` through our own file handle, rotated at tunnel start.
-- `uvicorn.access` is disabled because it would log OAuth callback query strings.
-- Never log arguments, results, tokens or env values. Error messages name the key, not its value. Don't print config files, the oauth store or the tunnel credentials.
+- `uvicorn.access` is disabled because it would log OAuth callback query strings; `audit.HttpLog` logs the path only, never a query string or an http body.
+- **One process per log file.** Windows refuses to rename a file another process has open, and the standard rotating handler then drops every later line. The tray has its own `tray.log`, and `logs.RotatingLog` keeps writing to the full file until the rename works.
+- **The tray discards the gateway's stderr**, so `cmd_serve` logs whatever stops it from starting. `config.check_sign_in` is the one place that decides whether the gateway may serve; serve, the tray and `check` all use it.
+- **The audit log has tool arguments** (and every mcp message's params), so it can hold journal text and shell commands: values under secret-looking keys are redacted and long strings cut (`audit.scrub`). The caller's ip is `cf-connecting-ip`, trusted only from loopback. `HttpLog` is added in `Gateway.http_app` so it wraps fastmcp's host check and sign-in, and `McpLog` is the first fastmcp middleware so it sees calls the allow-list refuses.
+- Never log results, tokens or env values, and no arguments outside `audit.log`. Error messages name the key, not its value. Don't print config files, the oauth store or the tunnel credentials.
 - pystray inspects callback arity: no default-arg lambdas in menu items.
 - **Instructions reach the tray over a pipe**, never a file: the supervisor passes only the write handle (`handle_list`, number in `CLAUDEPLAY_INSTRUCTIONS_HANDLE`), and the gateway pops the variable and makes the handle uninheritable before backends start, or a backend would hold the pipe open past the gateway. It survives the venv launcher (a test covers it). The gateway's endpoint can't serve them: it needs sign-in, and tunnel traffic is also from localhost.
 - **Smart App Control must be off.** Everything uv installs (launchers, interpreters, `.pyd` extensions) is unsigned, so it runs only on reputation, which changes without warning; it has no per-app exceptions. Don't work around it with `python -c`/`pythonw -m` launches: run the installed `.exe` entry points. A silent failure to start shows in the `Microsoft-Windows-CodeIntegrity/Operational` event log.

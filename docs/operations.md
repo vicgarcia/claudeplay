@@ -10,7 +10,7 @@ The sparkle icon's colour shows the overall state:
 | Amber | starting | The gateway is checking its servers |
 | Green | running | Everything enabled is up |
 | Orange | degraded | The gateway is up, but a server failed or the tunnel is down |
-| Red | crashed | The gateway exited unexpectedly. It does not restart by itself; choose **Start** |
+| Red | crashed | The gateway exited unexpectedly. `claudeplay.log` says why. It does not restart by itself; choose **Start** |
 
 | Menu item | What it does |
 |---|---|
@@ -33,7 +33,7 @@ Run these as `claudeplay <command>`.
 | `tray` | Runs the tray app, which starts the gateway. `--no-start` leaves it stopped |
 | `serve` | Runs only the gateway, in the foreground, with no tunnel. `--console` also logs to the terminal, `--raw` exposes every backend tool |
 | `status` | Shows the gateway's last status report |
-| `check` | Validates `config.yaml` and `toolkit.yaml`, shows the config with secrets masked, and counts the tools listed for each server |
+| `check` | Validates `config.yaml` and `toolkit.yaml`, shows the config with secrets masked, counts the tools listed for each server, and lists what would stop it from working: unfinished sign-in settings, a program that isn't there, missing tunnel credentials. Exits with 1 if it finds any |
 | `install` / `uninstall` | Adds or removes the shortcut that starts the tray at logon |
 | `genkey` | Prints a random signing key |
 
@@ -63,10 +63,52 @@ Configuration and credentials are in `~/.claudeplay`, and `CLAUDEPLAY_HOME` over
 | `~/.claudeplay/status.json` | The gateway's current state, read by the tray |
 | `~/.claudeplay/oauth/` | Encrypted client registrations and tokens |
 | `~/.claudeplay/cloudflared/` | The tunnel's credentials file, `<tunnel-id>.json` (and `cert.pem` if you copied it) |
-| `logs\claudeplay.log` | Gateway and tray log, rotated at 1 MB with 5 kept |
+| `logs\claudeplay.log` | Gateway log, including why it couldn't start. Rotated at 1 MB with 5 kept |
+| `logs\tray.log` | Tray log: starting and stopping the gateway and tunnel. Rotated the same way |
+| `logs\audit.log` | One JSON line per HTTP request and MCP message: who, from where, and the arguments. Rotated at 10 MB with 10 kept |
 | `logs\cloudflared.log` | Tunnel log, including its errors. Moved to `.log.1` at tunnel start once over 500 KB |
 
-Tool calls are logged by tool name, duration and outcome, never arguments or results, so the log shows that a tool ran but not what it did. A call that becomes a [background task](toolkit.md#long-running-tools) answers at once, so it's logged twice: `tool=<name>` with a few milliseconds when the task is created, then `task tool=<name>` with the run's real duration and outcome (`ok`, `error` or `cancelled`) when it ends.
+Windows can't rotate a log that another program has open, so a log held open grows past its limit until it's released. No lines are lost.
+
+`claudeplay.log` has one line per tool call, with its name, duration and outcome. `audit.log` has the details: see [the audit log](#the-audit-log). A call that becomes a [background task](toolkit.md#long-running-tools) answers at once, so it's logged twice: `tool=<name>` with a few milliseconds when the task is created, then `task tool=<name>` with the run's real duration and outcome (`ok`, `error` or `cancelled`) when it ends.
+
+## The audit log
+
+`logs\audit.log` has one JSON object per line, so you can search it with PowerShell's `ConvertFrom-Json` or `jq`. Each line has `ts` (UTC) and `event`:
+
+| `event` | Written for | Main fields |
+|---|---|---|
+| `http` | Every HTTP request, including ones refused for a bad host or a missing token | `method`, `path` (never the query string), `status`, `ms` |
+| `mcp` | Every MCP message: `initialize`, `tools/list`, `tools/call`, task polls and notifications | `method`, `tool` and `arguments` for a tool call, `params` for the rest, `client`, `result` (`ok` or `error`), `ms` |
+| `auth` | A signed-in GitHub account that isn't on the allow-list | `result`, `reason` |
+| `task` | The end of a background task's run | `tool`, `result`, `ms` |
+
+Every line also says where the request came from, when that's known:
+
+| Field | Meaning |
+|---|---|
+| `ip` | The caller's address. Through the tunnel it's Cloudflare's `CF-Connecting-IP`. A request made straight to the port has `via: direct` and the connecting address |
+| `country`, `ray` | Cloudflare's country code and request id. Give the ray id to Cloudflare support, or look it up in the dashboard |
+| `user`, `login` | The GitHub numeric id and login of the token, for requests that are signed in |
+| `session`, `host`, `ua` | The MCP session id, the Host header, and the user agent |
+
+Arguments are logged as sent, except that values under keys such as `token`, `password`, `accessToken` or `private_key` are replaced by `[redacted]`, and strings over 4096 characters are cut short. Results, response bodies, HTTP bodies, query strings and tokens are never logged.
+
+### Looking for access that isn't yours
+
+Claude's tool calls come from Anthropic's servers, so their `ip` is Anthropic's, not yours, and their `user` is your GitHub id. Things worth a look:
+
+```powershell
+$log = Get-Content "$env:LOCALAPPDATA\claudeplay\logs\audit.log" | ConvertFrom-Json
+# refused requests, by address
+$log | Where-Object { $_.event -eq 'http' -and $_.status -ge 400 } | Group-Object ip | Sort-Object Count -Descending
+# every account that tried to sign in but isn't allowed
+$log | Where-Object event -eq 'auth'
+# every tool call, with who and where
+$log | Where-Object tool | Select-Object ts, ip, login, tool, result
+```
+
+A few 401s from Anthropic's addresses are normal: Claude connects without a token first, to find the sign-in page. Probes for paths such as `/.env` or `/wp-login.php` are scanners. They're harmless, but they mean your hostname has been found.
 
 ## Replacing a secret
 
@@ -103,7 +145,7 @@ Run `claudeplay check`, then look in `logs\claudeplay.log`. The error shows only
 ### Sign-in fails or I'm locked out
 
 - **GitHub reports a redirect error:** the OAuth App's callback must be exactly `https://<hostname>/auth/callback`.
-- **Sign-in works, then every request returns 401:** look for `rejected github user id` in the log. Your account's numeric id isn't in `allowed_user_ids`.
+- **Sign-in works, then every request returns 401:** look for `rejected github user id` in the log, or an `auth` line in `audit.log`. Your account's numeric id isn't in `allowed_user_ids`.
 - **Sign-in stopped working after a config change:** changing `jwt_signing_key` logs out every client, so connect again.
 
 ### The `claudeplay` or `claudeplay-tray` command silently does nothing

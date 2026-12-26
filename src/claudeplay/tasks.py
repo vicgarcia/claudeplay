@@ -24,6 +24,8 @@ from fastmcp.utilities.tasks import TaskConfig
 from fastmcp_tasks import TasksExtension
 from pydantic import PrivateAttr
 
+from . import audit
+
 log = logging.getLogger('claudeplay.tasks')
 
 # how long a task and its result are kept, from when it starts; claude asks for a finished result to be kept an
@@ -72,20 +74,25 @@ class Background(Tool):
         if _execution() is None:
             # an ordinary call, which the gateway's tool-call log already times
             return await self._target.run(arguments)
-        # the tool-call log sees only the call that made the task, which answers at once, so the run is logged here:
-        # name, time and outcome only, as there
+        # the tool-call log sees only the call that made the task, which answers at once, so the run is logged here.
+        # the audit line for that call has the arguments and the caller; this one has the run's time and outcome
         start = time.perf_counter()
         try:
             result = await self._target.run(arguments)
         except asyncio.CancelledError:
-            log.info('task tool=%s ms=%.0f result=cancelled', self.name, _ms(start))
+            self._ended(start, 'cancelled')
             raise
         except Exception as e:
-            log.info('task tool=%s ms=%.0f result=error type=%s', self.name, _ms(start), type(e).__name__)
+            self._ended(start, 'error', type(e).__name__)
             raise
         # a backend's own error comes back as a result, not an exception
-        log.info('task tool=%s ms=%.0f result=%s', self.name, _ms(start), 'error' if result.is_error else 'ok')
+        self._ended(start, 'error' if result.is_error else 'ok')
         return result
+
+    def _ended(self, start: float, outcome: str, error: str = '') -> None:
+        ms = _ms(start)
+        log.info('task tool=%s ms=%.0f result=%s%s', self.name, ms, outcome, f' type={error}' if error else '')
+        audit.event('task', tool=self.name, ms=round(ms), result=outcome, error=error)
 
 
 def _ms(start: float) -> float:
