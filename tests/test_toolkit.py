@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import re
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -15,8 +16,6 @@ from conftest import obsidian, session, wait_for_probes
 from fake_obsidian import FAKE_INSTRUCTIONS
 
 ROOT = Path(__file__).parent.parent
-PERSONAL = ROOT / 'examples' / 'personal'
-EXAMPLE = PERSONAL / 'toolkit.example.yaml'
 
 # everything the fake obsidian has, under its own names, in backend order
 OBSIDIAN_TOOLS = ['get_todays_date', 'list_journal_entries_by_year_and_month', 'read_journal_entry', 'append_to_journal_entry',
@@ -33,15 +32,6 @@ def server(name: str, enabled: bool = True) -> config.ServerConfig:
 
 def obsidian_cfg(enabled: bool = True) -> config.GatewayConfig:
     return config.GatewayConfig(servers=(obsidian(enabled),))
-
-
-def example_cfg() -> config.GatewayConfig:
-    ''' the servers the example toolkit names: obsidian over its fake, the others never started '''
-    return config.GatewayConfig(servers=(obsidian(), server('pinboard', enabled=False), server('windows', enabled=False)))
-
-
-def example_toolkit(cfg: config.GatewayConfig) -> toolkit.Toolkit:
-    return toolkit.parse(EXAMPLE.read_text(encoding='utf-8'), cfg, EXAMPLE.name)
 
 
 def run(cfg, steps, text=EXPOSE_ALL):
@@ -333,31 +323,26 @@ def test_the_starter_example_works_together_and_needs_no_sign_in():
     assert toolkit.parse(starter.read_text(encoding='utf-8'), cfg, starter.name).counts() == {'time': 2}
 
 
-def test_the_personal_example_is_valid_against_the_example_config():
-    example = PERSONAL / 'config.example.yaml'
-    cfg = config.parse(example.read_text(encoding='utf-8'), example.name)
-    tk = toolkit.parse(EXAMPLE.read_text(encoding='utf-8'), cfg, EXAMPLE.name)
-    assert tk.counts() == {'obsidian': 9, 'pinboard': 3, 'windows': 2}
-    assert tk.passthrough() == ('obsidian',)
-    for entry in tk.entries():
-        # names claude accepts, and nothing that deletes
-        assert len(entry.name) <= 64 and entry.name.replace('_', '').isalnum()
-        assert 'delete' not in entry.source
-    # its instructions are additions, not a rewrite of what the backends say
-    assert tk.servers['obsidian'].instructions is None and tk.servers['pinboard'].instructions is None
-    assert 'web_fetch' not in tk.instructions
+def uncomment_servers(text: str) -> str:
+    ''' the examples' commented-out servers, uncommented: a key alone on its line, and the lines indented under it '''
+    out = []
+    for line in text.splitlines():
+        rest = line[4:] if line.startswith('  # ') else None
+        if rest is not None and (rest.startswith(' ') or re.fullmatch(r'[a-z_]+:', rest)):
+            line = '  ' + rest
+        out.append(line)
+    return '\n'.join(out) + '\n'
 
 
-def test_the_personal_example_matches_the_fake_obsidian():
-    ''' every obsidian entry names real tools and arguments '''
-    cfg = example_cfg()
-
-    async def steps(client, board):
-        await wait_for_probes(board)
-        return board
-
-    board = session(cfg, steps, example_toolkit(cfg))
-    assert board.servers['obsidian'].state == gateway.OK, board.servers['obsidian'].error
+def test_the_commented_out_examples_work_together():
+    example = ROOT / 'config.example.yaml'
+    cfg = config.parse(uncomment_servers(example.read_text(encoding='utf-8')), example.name)
+    assert [s.name for s in cfg.servers] == ['time', 'notes', 'bookmarks', 'shell']
+    starter = ROOT / 'toolkit.example.yaml'
+    tk = toolkit.parse(uncomment_servers(starter.read_text(encoding='utf-8')), cfg, starter.name)
+    assert tk.counts() == {'time': 2, 'notes': 3, 'bookmarks': 3, 'shell': 1}
+    assert tk.passthrough() == ('notes',)
+    assert [e.name for e in tk.entries() if e.server == 'shell'] == ['pc_shell']
 
 
 # validation: the config is the catalog, so mistakes must fail loudly

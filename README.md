@@ -36,8 +36,6 @@ Everything is in `~/.claudeplay`:
 - **`toolkit.yaml`**: which of each server's tools Claude sees. A tool passes through exactly as its server describes it, and tools you don't expose can't be called.
 - **`guides/`**, optional: markdown files saying how you want particular tasks done, which Claude reads only when a task needs one.
 
-[examples/personal](examples/personal) is the author's own setup.
-
 ## Documentation
 
 [Quick start](docs/quickstart.md) · [Setup](docs/setup.md) · [Operations](docs/operations.md) · [Toolkit](docs/toolkit.md) · [Guides](docs/guides.md) · [Security](docs/security.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)

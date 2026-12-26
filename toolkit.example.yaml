@@ -10,7 +10,7 @@
 #                        tools listed below are then changes to some of them. new backend tools appear
 #                        on their own, so use it for backends you trust to add only safe tools
 #   label                what the server is, shown after its name in the heading above its instructions,
-#                        e.g. "## obsidian: the user's notes vault"
+#                        e.g. "## notes: the user's notes"
 #   instructions         replaces the backend's own server instructions ('' sends none)
 #   instructions_append  added after the backend's instructions (or the replacement)
 #   tools                the tools to expose, in the order claude sees them. claude sees each server's tools
@@ -48,6 +48,45 @@ servers:
       - {source: get_current_time, read_only: true}
       - {source: convert_time, read_only: true}
 
-  # to expose everything a server has, unchanged:
+  # the servers below are commented out, because each needs its own entry in config.yaml first. tool and
+  # argument names are made up: use the ones your servers have (`claudeplay serve --raw` lists them).
+
+  # expose everything a server has, unchanged. the tools listed then only add to some of them, here marking
+  # which only read and which overwrite, since many backends don't say
   # notes:
+  #   label: the user's notes
   #   expose_all: true
+  #   tools:
+  #     - {source: read_note, read_only: true}
+  #     - {source: search_notes, read_only: true}
+  #     - {source: write_note, destructive: true}
+
+  # expose a few tools, with additions to the backend's own text and settings
+  # bookmarks:
+  #   instructions_append: |
+  #     when the user asks about their bookmarks, share a few good examples rather than reading the whole list back.
+  #   tools:
+  #     - source: list_bookmarks
+  #       read_only: true
+  #       defaults: {limit: 50}
+  #     - source: add_bookmark
+  #       fixed: {private: true}
+  #     - source: update_bookmark
+  #       destructive: true
+
+  # rename and describe a server's tools in full, when its own names and text don't suit. only do this when
+  # its text doesn't name its tools. a shell gives whoever signs in your account on this pc: read docs/security.md
+  # shell:
+  #   instructions: |
+  #     the shell runs on the user's pc as the user. it is usually locked and unattended, so nothing with a window or a prompt will work.
+  #   tools:
+  #     - source: RunCommand
+  #       name: pc_shell
+  #       description: >-
+  #         Run a PowerShell command on the user's pc and return its output. It must finish without any window
+  #         or prompt.
+  #       open_world: true
+  #       args:
+  #         command: 'the powershell command'
+  #         timeout: 'seconds to wait for it'
+  #       hide: [encoding]

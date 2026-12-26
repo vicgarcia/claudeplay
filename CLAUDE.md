@@ -2,7 +2,7 @@
 
 Windows tray app exposing local stdio MCP servers as one claude.ai connector. [docs/](docs/README.md) describes how it works now; update it when behaviour changes, and keep real hostnames and ids out of it. Settled decisions (one gateway and endpoint, GitHub OAuth via FastMCP's proxy with a numeric-id allow-list, Cloudflare Tunnel on the user's own domain, runs at logon, uv tool, pystray, two YAML files in `~/.claudeplay` with logs in `%LOCALAPPDATA%\claudeplay\logs`, backend text passed through by default) are not up for re-litigation.
 
-Two goals pull in the same direction: a claudeplay that anyone can run over their own MCP servers, and the author's own config and install. So the code holds no knowledge of any particular server: anything about obsidian, pinboard or windows lives in `toolkit.yaml` or in the backend's repo.
+claudeplay is for anyone to run over their own MCP servers, so the code holds no knowledge of any particular server: anything about one lives in the user's `toolkit.yaml` or in the backend's repo.
 
 ## Structure
 
@@ -24,8 +24,8 @@ src/claudeplay/
   logs.py        rotating file logging: claudeplay.log and audit.log for the gateway, tray.log for the tray
   cli.py         argparse subcommands
 tests/           pytest; tests/fake_*.py are stdio backends on tests/stdio_mcp.py, a stdlib-only mcp server that starts fast
-config.example.yaml, toolkit.example.yaml    the starter setup, which must work as copied (docs/quickstart.md)
-examples/personal/                           the author's setup, with guides (tests parse all of these)
+config.example.yaml, toolkit.example.yaml    the one example setup: must work as copied (docs/quickstart.md), and its
+                                             commented-out servers must work together uncommented (tests check both)
 ```
 
 ## Commands

@@ -26,19 +26,19 @@ claudeplay puts tools on your laptop, possibly including a shell, behind a publi
 | Audit log | Every request is logged with its source address, GitHub account and, for tool calls, arguments, so access you didn't make shows up ([how to read it](operations.md#the-audit-log)) |
 | Masked secrets | `check` hides secrets: every `env` value, and any server argument named like one, such as `--token x`. Put secrets in `env`, because it can't recognize one passed as a bare argument. Logs never contain results, tokens, OAuth codes or query strings, and arguments under secret-looking keys are redacted |
 | Encrypted token store | Tokens on disk are encrypted with a key derived from `jwt_signing_key` |
-| Pinned versions | The fastmcp version range and windows-mcp version are fixed, so a restart doesn't pull new code |
+| Pinned versions | The fastmcp version range is fixed, and the example config pins the version of each server run through `uvx`, so a restart doesn't pull new code |
 
 ## What your GitHub account now protects
 
-Anyone who gets into your GitHub account can sign in here and use every tool you expose, which with a shell tool such as the personal example's `pc_shell` means running commands as you on your laptop. Use two-factor authentication on GitHub.
+Anyone who gets into your GitHub account can sign in here and use every tool you expose, which with a shell tool means running commands as you on your laptop. Use two-factor authentication on GitHub.
 
 ## Accepted risks
 
 Running claudeplay means accepting these. The first applies only if you expose a shell or file tools.
 
-### `pc_shell` and `pc_files` have full access
+### Shell and file tools have full access
 
-These are the windows-mcp tools in the [personal example](../examples/personal). The starter example doesn't have them. They run as your user, with no folder or command limits. They can read `config.yaml`, the tunnel credentials in `~/.claudeplay/cloudflared`, browser data and anything else you can read. `pc_shell` isn't marked destructive, so the app may not ask before running it. `pc_files` is.
+The starter example has none. A typical shell or file server runs as your user, with no folder or command limits. It can read `config.yaml`, the tunnel credentials in `~/.claudeplay/cloudflared`, browser data and anything else you can read. Check how its tools are annotated: one that isn't marked destructive may run without the app asking first, and `toolkit.yaml` can set `destructive: true` on it.
 
 claudeplay itself adds no limits to any server's tools, including file tools: a server that can read or write anywhere in a vault can do that for Claude. Limits belong in the server.
 
@@ -46,7 +46,7 @@ claudeplay itself adds no limits to any server's tools, including file tools: a 
 
 Bookmark titles and descriptions, web pages, and any other third-party text a tool returns arrive in the same conversation as your journal and your shell. Hidden text in it could tell Claude to read a private file and send it somewhere, or to run a command. Claude is trained to resist this, but that's no guarantee. claudeplay has no web fetch tool, so the main sources are bookmarks and whatever your servers read.
 
-To reduce the risk, keep approval prompts on for `pc_shell` in your connector settings. Without a shell, text from outside has much less to aim at.
+To reduce the risk, keep approval prompts on for any shell tool in your connector settings. Without a shell, text from outside has much less to aim at.
 
 ### Server text goes to Claude as written
 
@@ -59,7 +59,7 @@ Tool descriptions and instructions from your servers are passed to Claude unchan
 | Anthropic | Tool calls and results, like any part of your Claude conversation |
 | Cloudflare | Request contents, because HTTPS ends at its edge and the tunnel carries the traffic to you |
 | GitHub | That you signed in to this app. Your numeric id is public anyway |
-| Pinboard, Microsoft, and any other service a server talks to | What each server sends them |
+| Any service a server talks to | What each server sends them |
 
 ## The audit log is private data
 

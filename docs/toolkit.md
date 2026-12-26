@@ -1,6 +1,6 @@
 # Toolkit
 
-Claude doesn't see your servers directly. It sees one server called `claudeplay` with the tools `toolkit.yaml` exposes. That file, in the same folder as `config.yaml`, is the only thing that decides which of your servers' tools Claude can call. claudeplay adds two tools of its own, listed first: `read_guide`, only when you've written [guides](guides.md), and [`get_current_timestamp`](#the-clock). [toolkit.example.yaml](../toolkit.example.yaml) explains every setting in its comments, the [personal example](../examples/personal/toolkit.example.yaml) shows most of them in use, and `claudeplay check` validates your file.
+Claude doesn't see your servers directly. It sees one server called `claudeplay` with the tools `toolkit.yaml` exposes. That file, in the same folder as `config.yaml`, is the only thing that decides which of your servers' tools Claude can call. claudeplay adds two tools of its own, listed first: `read_guide`, only when you've written [guides](guides.md), and [`get_current_timestamp`](#the-clock). [toolkit.example.yaml](../toolkit.example.yaml) explains every setting in its comments and shows most of them in use, and `claudeplay check` validates your file.
 
 ## Passthrough by default
 
@@ -80,7 +80,7 @@ Server instructions are in every conversation. Text that only some tasks need, s
 
 ## The clock
 
-`get_current_timestamp` is always there. It returns the date (YYYY-MM-DD), the time (12-hour), the day of the week, the time zone, its offset from UTC and the ISO 8601 timestamp, from the laptop's clock and in its time zone. A server with its own date tool, such as obsidian-mcp's `get_todays_date`, keeps it, and Claude uses whichever that server's text names.
+`get_current_timestamp` is always there. It returns the date (YYYY-MM-DD), the time (12-hour), the day of the week, the time zone, its offset from UTC and the ISO 8601 timestamp, from the laptop's clock and in its time zone. A server with its own date tool, such as a notes server's `get_todays_date`, keeps it, and Claude uses whichever that server's text names.
 
 `read_guide` and `get_current_timestamp` are claudeplay's own names, so a `toolkit.yaml` entry can't use them. A server's own tool with one of those names is hidden, with a warning.
 

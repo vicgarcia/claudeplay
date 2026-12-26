@@ -128,7 +128,7 @@ A few 401s from Anthropic's addresses are normal: Claude connects without a toke
 | Secret | Where to change it | Then |
 |---|---|---|
 | GitHub client secret | Generate a new one on the OAuth App's page, put it in `config.yaml`, and delete the old one | **Restart** |
-| Pinboard token | Reset at pinboard.in → Settings → Password, and put it in `config.yaml` | **Restart** |
+| A server's token | Reset it with the service it's for, and put it in that server's `env` in `config.yaml` | **Restart** |
 | `jwt_signing_key` | Remove the line from `config.yaml`; a new one is generated | **Restart**, then sign in to the connector again |
 
 ## Troubleshooting
@@ -152,7 +152,7 @@ Work from the laptop outward:
 Run `claudeplay check`, then look in `logs\claudeplay.log`. The error shows only the exception type, because messages can contain command lines.
 
 - **TimeoutError:** the server took more than 120 seconds to start, usually while `uvx` downloads packages on its first run. Until then it shows as `starting`. **Restart** should fix it.
-- **Exposed no tools:** it started and then failed. Run its command by hand to see the error. For pinboard, this usually means a bad token.
+- **Exposed no tools:** it started and then failed. Run its command by hand to see the error. For a server that checks a token at startup, this usually means a bad one.
 - **`toolkit.yaml: ...` naming a tool or argument:** the server started, but `toolkit.yaml` lists a tool it doesn't have, an argument a tool doesn't take, or an unlisted tool under a name already used. It usually means the server was upgraded and renamed something. Fix the name in `toolkit.yaml` and restart.
 
 ### Sign-in fails or I'm locked out
@@ -177,24 +177,20 @@ Check that its server is `ok` in `claudeplay status`, that `toolkit.yaml` lists 
 
 Run `claudeplay check` to see whether the guide is `ok` or skipped, and why. If it's `ok`, restart and start a new chat, then reword its description with the words you used. [Guides](guides.md#troubleshooting) has more.
 
-### A laptop file tool can't find a path
-
-With the personal example's windows-mcp file tool (`pc_files`), use absolute paths. Relative ones resolve from the Desktop folder, not your home folder.
-
 ## Testing without the public endpoint
 
 The live config has a tunnel, which rules out running without sign-in, so use a separate config file on another port:
 
 ```yaml
-# test/config.yaml, with a toolkit.yaml next to it (expose_all: true for obsidian)
+# test/config.yaml, with a toolkit.yaml next to it (expose_all: true for notes)
 gateway:
   port: 8766
   insecure_no_auth: true
 
 servers:
-  obsidian:
-    command: C:/Users/<you>/.local/bin/obsidian-mcp.exe
-    args: [--vault, C:/path/to/vault]
+  notes:
+    command: C:/Users/<you>/.local/bin/my-notes-mcp.exe
+    args: [--folder, C:/path/to/notes]
 ```
 
 ```powershell
