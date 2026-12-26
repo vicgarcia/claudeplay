@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (2026-12-25)
+## 1.0.0 (2026-12-26)
 
 The first release.
 
