@@ -21,7 +21,7 @@ With a notes server connected, for example, you can be out for a walk and say:
 
 It fits if you run MCP servers on a Windows 11 PC that stays on, you want them in Claude's phone, web and desktop apps, and you have a domain you can put on Cloudflare (the free plan is enough). It's built for one person's own data.
 
-It doesn't fit if you need several users, macOS or Linux, or tools that drive the screen. Smart App Control has to be off, because it blocks the unsigned programs uv installs. [Overview](docs/overview.md) has the full list of limits.
+It doesn't fit if you need several users, or macOS or Linux. Tools that drive the desktop work only while the PC is left unlocked. Smart App Control has to be off, because it blocks the unsigned programs uv installs. [Overview](docs/overview.md) has the full list of limits.
 
 ## Get started
 
@@ -35,8 +35,6 @@ Everything is in `~/.claudeplay`:
 - **`config.yaml`**: how the gateway runs, who may sign in, which tunnel to use, and how to start each MCP server, with its secrets.
 - **`toolkit.yaml`**: which of each server's tools Claude sees. A tool passes through exactly as its server describes it, and tools you don't expose can't be called.
 - **`guides/`**, optional: markdown files saying how you want particular tasks done, which Claude reads only when a task needs one.
-
-[examples/personal](examples/personal) is the author's own setup.
 
 ## Documentation
 

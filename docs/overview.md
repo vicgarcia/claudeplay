@@ -41,7 +41,7 @@ Claude can use whatever your [toolkit](toolkit.md) exposes from those servers, p
 ## Limits
 
 - **The laptop has to be on, awake and online.** A locked screen or screensaver should be fine for tools that need no window, but sleep or shutdown takes the connector offline. It needs no one logged in at the keyboard, but the tray runs at logon, so after a reboot someone must log in once.
-- **Nothing visual.** The laptop is expected to be locked, so tools that drive windows, the mouse or the screen won't work.
+- **Desktop tools need the laptop unlocked.** Tools that drive windows, the mouse or the screen, such as windows-mcp's, work only while it's left unlocked. The display can be off. While it's locked, only tools that need no window work.
 - **Windows only.** The tray, process handling and autostart all use Windows features.
 - **One user.** There is one endpoint, one login and one allow-list. It's built for one person's own data.
 

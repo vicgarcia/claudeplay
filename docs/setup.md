@@ -22,14 +22,13 @@ uv tool install git+https://github.com/vicgarcia/claudeplay
 
 If `claudeplay` isn't found afterwards, run `uv tool update-shell` and open a new terminal.
 
-Then install whichever MCP servers you want to use, in whatever way they're distributed. The author's, for example:
+Then install whichever MCP servers you want to use, in whatever way they're distributed. A Python server on GitHub, for example:
 
 ```powershell
-uv tool install git+https://github.com/vicgarcia/obsidian-mcp
-uv tool install git+https://github.com/vicgarcia/pinboard-mcp
+uv tool install git+https://github.com/<owner>/<server>
 ```
 
-Each puts its command in `~/.local/bin`: `claudeplay.exe`, `claudeplay-tray.exe`, `obsidian-mcp.exe` and so on. `config.yaml` runs the servers by those paths. A server that runs through `uvx`, such as the example's mcp-server-time, needs no install, and the config can pin its version. [Upgrading](operations.md#upgrading) covers updates.
+Each puts its command in `~/.local/bin`: `claudeplay.exe`, `claudeplay-tray.exe`, and one for each server you install. `config.yaml` runs the servers by those paths. A server that runs through `uvx`, such as the example's mcp-server-time, needs no install, and the config can pin its version. [Upgrading](operations.md#upgrading) covers updates.
 
 Then install cloudflared:
 
@@ -46,7 +45,7 @@ Make the folder `~/.claudeplay` (`CLAUDEPLAY_HOME` changes it) and copy in two f
 - [config.example.yaml](../config.example.yaml) as `config.yaml`: settings, sign-in, the tunnel, and how to start each server. As it stands it runs one small server on this machine only, with no sign-in; the steps below fill in the rest. It holds secrets once filled in.
 - [toolkit.example.yaml](../toolkit.example.yaml) as `toolkit.yaml`: which of your servers' tools Claude sees ([how to write it](toolkit.md)). It holds no secrets, but ids in it are specific to your account.
 
-[examples/personal](../examples/personal) has the author's versions of both, for a notes vault, bookmarks and a shell, and a `guides` folder of [guides](guides.md), which tell Claude how you want particular tasks done.
+Both have commented-out examples of more servers, showing most settings in use. Later you can add a `guides` folder of [guides](guides.md), which tell Claude how you want particular tasks done.
 
 These stay outside the repo. Don't commit or paste `config.yaml`. To check both files at any time, with secrets masked and anything missing listed at the end:
 
@@ -124,17 +123,11 @@ Make sure `insecure_no_auth` is not set. The gateway refuses to run without sign
 
 Under `servers:` in `config.yaml`, give each server its `command`, `args` and `env`, and set `enabled: true` on the ones you want. Then, in `toolkit.yaml`, say which of their tools Claude should see (`expose_all: true`, or a list). A server with nothing listed in `toolkit.yaml` exposes nothing.
 
-For the servers in the [personal example](../examples/personal):
+Each server's own documentation says what it needs: usually a path or two in `args`, and any keys or tokens in `env`. Each server's `env` values go only to that server's process, and nothing secret appears on a command line.
 
-| Server | What it needs |
-|---|---|
-| obsidian | `--vault` path in `args`. "Today" follows the laptop's time zone. Set `TZ` only to override that |
-| pinboard | `PINBOARD_TOKEN`, from pinboard.in → Settings → Password, as `username:TOKEN`. It checks the token at startup and exits if it's wrong |
-| windows | the path to `uvx.exe`. Keep `ANONYMIZED_TELEMETRY: 'false'`, because telemetry is on otherwise |
+The examples include [windows-mcp](https://github.com/CursorTouch/Windows-MCP), for files, PowerShell and the desktop on the laptop. It needs no install, just the path to `uvx.exe`. Keep `ANONYMIZED_TELEMETRY: 'false'`, because telemetry is on otherwise. Its desktop tools work only while the laptop is unlocked; the display can be off.
 
-Each server's `env` values go only to that server's process, and nothing secret appears on a command line.
-
-> **Before enabling windows:** it gives whoever signs in a shell and full file access on the laptop. Read [Security](security.md) first.
+> **Before enabling windows-mcp, or any shell or file server:** it gives whoever signs in a shell and full file access on the laptop. Read [Security](security.md) first.
 
 ## 7. Start it
 
@@ -152,7 +145,7 @@ claudeplay status
 curl.exe -i -X POST https://<hostname>/mcp
 ```
 
-The status should list your servers as `ok`. The `curl` should return **401 Unauthorized**, which means the tunnel works and sign-in is being enforced. The first start of windows can report a timeout while `uvx` downloads its packages. If so, choose **Restart** in the tray.
+The status should list your servers as `ok`. The `curl` should return **401 Unauthorized**, which means the tunnel works and sign-in is being enforced. The first start of a server run through `uvx` can report a timeout while it downloads its packages. If so, choose **Restart** in the tray.
 
 ## 8. Connect Claude
 

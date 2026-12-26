@@ -35,8 +35,6 @@ description: How the user wants a weekly review written from their journal. Read
 4. Show the review to the user. Once they're happy with it, save it with add_note_to_journal_entry.
 ```
 
-The repo's [examples/personal/guides](../examples/personal/guides) folder has this guide in full and one for a reading list. They use the tools of the servers in that example.
-
 Then check it and make it live:
 
 ```powershell
@@ -78,7 +76,7 @@ The description is all Claude has when it decides whether to read a guide, so it
 
 ## Write a good guide
 
-- **Name tools as Claude sees them.** Use the names in Claude's tool list, which are the toolkit's names (`pc_files`, not `FileSystem`, if you renamed it), and Claude will call the right ones.
+- **Name tools as Claude sees them.** Use the names in Claude's tool list, which are the toolkit's names (`pc_shell`, not `PowerShell`, if you renamed it), and Claude will call the right ones.
 - **Write what the tools don't already say.** Each tool's description already explains its arguments. A guide adds the order of steps, your choices and the result you want.
 - **Be specific about the result:** headings, how many items, what to leave out, and when to ask before saving or changing anything.
 - **Keep it short.** A guide is read in the middle of a task. A page of steps that Claude can follow beats a long essay.

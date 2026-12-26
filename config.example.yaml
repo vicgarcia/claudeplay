@@ -46,3 +46,22 @@ servers:
   #   env:
   #     # secrets go here, not in args: env values are always masked by `claudeplay check`
   #     NOTES_TOKEN: ''
+
+  # a server run through uvx: pin the version, as above
+  # bookmarks:
+  #   command: C:/Users/<you>/.local/bin/uvx.exe
+  #   args: [my-bookmarks-mcp==1.2.0]
+  #   enabled: false
+  #   env:
+  #     BOOKMARKS_TOKEN: ''
+
+  # windows-mcp: files, powershell and the desktop on this pc. it gives whoever signs in a shell and full file
+  # access as you, so read docs/security.md first. pinned, so a public connector does not pull new code on
+  # every start
+  # windows:
+  #   command: C:/Users/<you>/.local/bin/uvx.exe
+  #   args: [windows-mcp==0.8.7, serve]
+  #   enabled: true
+  #   env:
+  #     # windows-mcp sends telemetry unless this is set
+  #     ANONYMIZED_TELEMETRY: 'false'

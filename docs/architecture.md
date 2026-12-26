@@ -10,9 +10,8 @@ Everything runs as one process tree under your user account:
 claudeplay-tray.exe                       tray, status polling, supervisor
 |   (a kill-on-close job holds everything below)
 +-- python.exe -m claudeplay serve        the gateway, on 127.0.0.1:8765
-|   +-- obsidian-mcp.exe                  stdio
-|   +-- pinboard-mcp.exe                  stdio
-|   +-- uvx.exe -> windows-mcp            stdio
+|   +-- my-notes-mcp.exe                  stdio, one process per server
+|   +-- uvx.exe -> mcp-server-time        stdio
 +-- cloudflared.exe tunnel run            the tunnel
 ```
 
@@ -40,15 +39,15 @@ Because the tray runs inside a Windows job object, killing or crashing it also t
 
 ## The life of a tool call
 
-Say you ask Claude for yesterday's journal entry:
+Say you ask Claude for yesterday's note, from a server named `notes`:
 
-1. **Claude's servers send a request.** It's a `POST` to `https://<hostname>/mcp` with a bearer token, calling a tool such as `read_journal_entry`.
+1. **Claude's servers send a request.** It's a `POST` to `https://<hostname>/mcp` with a bearer token, calling a tool such as `read_note`.
 2. **Cloudflare forwards it.** Cloudflare handles HTTPS at its edge and passes the request down the tunnel. `cloudflared` opened that tunnel from the laptop, so no inbound port is open.
 3. **The gateway checks the Host and Origin headers.** Anything other than localhost or the public hostname gets a 421 or 403.
 4. **The gateway checks the token.** No valid token gets a 401, and a token for anyone not on the allow-list is rejected.
-5. **The toolkit resolves the name.** `read_journal_entry` maps to the mounted tool `obsidian_read_journal_entry`. A name that `toolkit.yaml` doesn't expose is unknown, even if the backend has it.
-6. **The proxy calls the backend.** It sends the call over stdio to `obsidian-mcp.exe`, which reads the file.
-7. **The result goes back the same way.** `claudeplay.log` records `tool=read_journal_entry ms=12 result=ok`. `audit.log` records the call with its arguments, the GitHub user, and the address it came from, plus a line for the HTTP request that carried it. Neither records the result.
+5. **The toolkit resolves the name.** `read_note` maps to the mounted tool `notes_read_note`. A name that `toolkit.yaml` doesn't expose is unknown, even if the backend has it.
+6. **The proxy calls the backend.** It sends the call over stdio to `my-notes-mcp.exe`, which reads the file.
+7. **The result goes back the same way.** `claudeplay.log` records `tool=read_note ms=12 result=ok`. `audit.log` records the call with its arguments, the GitHub user, and the address it came from, plus a line for the HTTP request that carried it. Neither records the result.
 
 ## The gateway
 
