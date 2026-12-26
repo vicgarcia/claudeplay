@@ -4,9 +4,7 @@ Use the MCP servers on your Windows PC from Claude on your phone.
 
 claudeplay is a system-tray app. Point it at any local stdio MCP servers (notes, tasks, bookmarks, files, a shell) and they appear in Claude as one custom connector, behind GitHub sign-in and a Cloudflare Tunnel.
 
-```
-Claude on your phone -> claude.ai -> Cloudflare -> tunnel -> gateway on 127.0.0.1 -> your local MCP servers
-```
+![How claudeplay fits together: Claude on your phone goes through claude.ai and Cloudflare, down a tunnel to the gateway on your Windows PC, which checks your GitHub sign-in and calls your local MCP servers over stdio; the tray app starts and watches the gateway and the tunnel](docs/images/architecture.png)
 
 With a notes server connected, for example, you can be out for a walk and say:
 

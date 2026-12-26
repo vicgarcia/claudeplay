@@ -1,0 +1,99 @@
+<mxGraphModel>
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <mxCell id="zone-pc" value='Your Windows PC&lt;br&gt;&lt;span style="font-weight:normal;font-size:11px"&gt;no inbound ports open&lt;/span&gt;' style="rounded=1;arcSize=2;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=#3B82F6;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=12;spacingTop=4;fontStyle=1;fontSize=14;fontColor=#1D4ED8;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+      <mxGeometry x="330" y="30" width="910" height="570" as="geometry" />
+    </mxCell>
+    <mxCell id="zone-servers" value='Your MCP servers&lt;br&gt;&lt;span style="font-weight:normal;font-size:11px"&gt;any stdio server, set in config.yaml&lt;/span&gt;' style="rounded=1;arcSize=2;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=#64748B;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=12;spacingTop=4;fontStyle=1;fontSize=14;fontColor=#334155;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+      <mxGeometry x="995" y="160" width="220" height="300" as="geometry" />
+    </mxCell>
+    <mxCell id="you" value='&lt;b&gt;You&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;Claude on phone, web, desktop&lt;/font&gt;' style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fontSize=14;fillColor=#EDE9FE;strokeColor=#7C3AED;fontColor=#4C1D95;strokeWidth=1.5;container=1;collapsible=0;spacingLeft=30;" vertex="1" parent="1">
+      <mxGeometry x="-10" y="50" width="230" height="60" as="geometry" />
+    </mxCell>
+    <mxCell id="you-glyph" value="" style="shape=actor;html=1;fillColor=#7C3AED;strokeColor=none;" vertex="1" parent="you">
+      <mxGeometry x="16" y="16" width="22" height="28" as="geometry" />
+    </mxCell>
+    <mxCell id="claude-ai" value='&lt;b&gt;claude.ai&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;one custom connector · external&lt;/font&gt;' style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F1F5F9;strokeColor=#64748B;fontColor=#334155;strokeWidth=1.5;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="10" y="165" width="190" height="65" as="geometry" />
+    </mxCell>
+    <mxCell id="cloudflare" value='&lt;b&gt;Cloudflare&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;HTTPS on your domain · external&lt;/font&gt;' style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F1F5F9;strokeColor=#64748B;fontColor=#334155;strokeWidth=1.5;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="10" y="295" width="190" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="github" value='&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;OAuth app · external&lt;/font&gt;' style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F1F5F9;strokeColor=#64748B;fontColor=#334155;strokeWidth=1.5;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="10" y="425" width="190" height="60" as="geometry" />
+    </mxCell>
+    <mxCell id="tray" value='&lt;b&gt;Tray app&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;claudeplay-tray · status and control&lt;/font&gt;' style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=14;fillColor=#CFFAFE;strokeColor=#0891B2;fontColor=#164E63;strokeWidth=1.5;" vertex="1" parent="1">
+      <mxGeometry x="650" y="100" width="230" height="65" as="geometry" />
+    </mxCell>
+    <mxCell id="cloudflared" value='&lt;b&gt;cloudflared&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;Cloudflare Tunnel client&lt;/font&gt;' style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#1E3A8A;strokeWidth=1.5;" vertex="1" parent="1">
+      <mxGeometry x="370" y="295" width="170" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="gateway" value='&lt;b&gt;Gateway&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;Python · FastMCP · 127.0.0.1:8765&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;1. sign-in check: only your GitHub account&lt;/font&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;2. toolkit: only the tools you expose&lt;/font&gt;' style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#1E3A8A;strokeWidth=3;" vertex="1" parent="1">
+      <mxGeometry x="640" y="275" width="250" height="110" as="geometry" />
+    </mxCell>
+    <mxCell id="home" value='&lt;b&gt;~/.claudeplay&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;config.yaml · toolkit.yaml · guides/&lt;/font&gt;' style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fontSize=14;fillColor=#D1FAE5;strokeColor=#059669;fontColor=#064E3B;strokeWidth=1.5;" vertex="1" parent="1">
+      <mxGeometry x="660" y="490" width="210" height="85" as="geometry" />
+    </mxCell>
+    <mxCell id="srv-notes" value='&lt;b&gt;Notes&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;journal, projects, wiki&lt;/font&gt;' style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#1E3A8A;strokeWidth=1.5;" vertex="1" parent="1">
+      <mxGeometry x="1025" y="225" width="160" height="60" as="geometry" />
+    </mxCell>
+    <mxCell id="srv-tasks" value='&lt;b&gt;Tasks, bookmarks&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;to-do lists, saved links&lt;/font&gt;' style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#1E3A8A;strokeWidth=1.5;" vertex="1" parent="1">
+      <mxGeometry x="1025" y="300" width="160" height="60" as="geometry" />
+    </mxCell>
+    <mxCell id="srv-files" value='&lt;b&gt;Files, shell&lt;/b&gt;&lt;br&gt;&lt;font style="font-size:11px" color="#475569"&gt;or anything else&lt;/font&gt;' style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#1E3A8A;strokeWidth=1.5;" vertex="1" parent="1">
+      <mxGeometry x="1025" y="375" width="160" height="60" as="geometry" />
+    </mxCell>
+    <mxCell id="e-you-claude" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;" edge="1" parent="1" source="you" target="claude-ai">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e-claude-cf" value="MCP over HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;" edge="1" parent="1" source="claude-ai" target="cloudflare">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e-cf-cfd" value="tunnel, opened&lt;br&gt;from the PC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cloudflare" target="cloudflared">
+      <mxGeometry x="-0.25" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e-cfd-gw" value="HTTP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cloudflared" target="gateway">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e-gw-github" value="sign-in and user id check" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;exitX=0.12;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="gateway" target="github">
+      <mxGeometry x="0.05" relative="1" as="geometry"><Array as="points"><mxPoint x="670" y="455" /></Array></mxGeometry>
+    </mxCell>
+    <mxCell id="e-gw-home" value="reads" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="gateway" target="home">
+      <mxGeometry x="0.3" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e-tray-gw" value="starts, watches" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="tray" target="gateway">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e-tray-cfd" value="starts, watches" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="tray" target="cloudflared">
+      <mxGeometry x="-0.3" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e-gw-notes" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="gateway" target="srv-notes">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e-gw-files" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="gateway" target="srv-files">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e-gw-tasks" value="stdio" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;fontSize=11;fontColor=#1E293B;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;endSize=6;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="gateway" target="srv-tasks">
+      <mxGeometry x="-0.45" relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="legend" value="" style="rounded=1;arcSize=4;fillColor=#ffffff;strokeColor=#CBD5E1;html=1;" vertex="1" parent="1">
+      <mxGeometry x="330" y="625" width="530" height="46" as="geometry" />
+    </mxCell>
+    <mxCell id="lg-person" value="Person" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=11;fillColor=#EDE9FE;strokeColor=#7C3AED;fontColor=#4C1D95;strokeWidth=1.5;" vertex="1" parent="legend">
+      <mxGeometry x="12" y="10" width="94" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="lg-ext" value="External" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=11;fillColor=#F1F5F9;strokeColor=#64748B;fontColor=#334155;strokeWidth=1.5;dashed=1;" vertex="1" parent="legend">
+      <mxGeometry x="115" y="10" width="94" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="lg-front" value="Tray app" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=11;fillColor=#CFFAFE;strokeColor=#0891B2;fontColor=#164E63;strokeWidth=1.5;" vertex="1" parent="legend">
+      <mxGeometry x="218" y="10" width="94" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="lg-svc" value="Local process" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=11;fillColor=#DBEAFE;strokeColor=#2563EB;fontColor=#1E3A8A;strokeWidth=1.5;" vertex="1" parent="legend">
+      <mxGeometry x="321" y="10" width="94" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="lg-store" value="Files" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontSize=11;fillColor=#D1FAE5;strokeColor=#059669;fontColor=#064E3B;strokeWidth=1.5;" vertex="1" parent="legend">
+      <mxGeometry x="424" y="10" width="94" height="26" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>
