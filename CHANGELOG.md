@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (2026-12-25)
 
-The first release will be 0.1.0.
+The first release.
 
 - A tray app that runs local stdio MCP servers behind one endpoint, with a Cloudflare Tunnel and GitHub sign-in limited to an allow-list.
 - `toolkit.yaml` picks which tools Claude sees, and can rename, describe and adjust them.

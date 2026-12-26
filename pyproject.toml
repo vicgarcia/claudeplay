@@ -1,6 +1,6 @@
 [project]
 name = "claudeplay"
-version = "0.1.0"
+version = "1.0.0"
 description = "system-tray gateway exposing local stdio MCP servers as one claude.ai connector"
 authors = [
     { name = "vic Garcia", email = "vic.garcia@outlook.com" }
@@ -9,7 +9,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 keywords = ["mcp", "claude", "cloudflare-tunnel", "system-tray", "windows"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Win32 (MS Windows)",
     "Operating System :: Microsoft :: Windows :: Windows 11",
     "Programming Language :: Python :: 3.12",
