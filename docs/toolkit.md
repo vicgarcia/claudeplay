@@ -1,6 +1,6 @@
 # Toolkit
 
-Claude doesn't see your servers directly. It sees one server called `claudeplay` with the tools `toolkit.yaml` exposes. That file, in the same folder as `config.yaml`, is the only thing that decides which of your servers' tools Claude can call. claudeplay adds two tools of its own, listed first: `read_guide`, only when you've written [guides](guides.md), and [`get_current_timestamp`](#the-clock). [toolkit.example.yaml](../toolkit.example.yaml) is a complete, commented example, and `claudeplay check` validates your file.
+Claude doesn't see your servers directly. It sees one server called `claudeplay` with the tools `toolkit.yaml` exposes. That file, in the same folder as `config.yaml`, is the only thing that decides which of your servers' tools Claude can call. claudeplay adds two tools of its own, listed first: `read_guide`, only when you've written [guides](guides.md), and [`get_current_timestamp`](#the-clock). [toolkit.example.yaml](../toolkit.example.yaml) explains every setting in its comments, the [personal example](../examples/personal/toolkit.example.yaml) shows most of them in use, and `claudeplay check` validates your file.
 
 ## Passthrough by default
 

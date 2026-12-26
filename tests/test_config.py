@@ -248,8 +248,8 @@ def test_tunnel_credentials_can_be_set_and_the_id_falls_back_to_the_file_content
     assert 'secret-tag' not in str(e.value)
 
 
-def test_the_shipped_example_config_parses():
-    example = Path(__file__).parent.parent / 'config.example.yaml'
+def test_the_personal_example_config_parses():
+    example = Path(__file__).parent.parent / 'examples' / 'personal' / 'config.example.yaml'
     cfg = config.parse(example.read_text(encoding='utf-8'), example.name)
     assert [s.name for s in cfg.servers] == ['obsidian', 'pinboard', 'windows']
     assert cfg.auth is not None and cfg.tunnel is None

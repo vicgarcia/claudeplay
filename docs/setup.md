@@ -1,11 +1,11 @@
 # Setup
 
-This goes from nothing to a working connector. Allow an hour or so, plus however long your DNS change takes.
+This goes from nothing to a connector you can use from your phone. Allow an hour or so, plus however long your DNS change takes. To see claudeplay work first, without a domain or accounts, do the [quick start](quickstart.md), then come back: steps 1 and 2 will be done.
 
 **You need:**
 
 - Windows 11 with Smart App Control turned off (Windows Security, App & browser control). It blocks the unsigned programs uv installs, and has no way to allow just these
-- [uv](https://docs.astral.sh/uv/)
+- [uv](https://docs.astral.sh/uv/), and [Git](https://git-scm.com/downloads/win), which uv uses to install from GitHub
 - a domain you can move to Cloudflare (the free plan is enough)
 - a GitHub account
 - a Claude plan that allows custom connectors
@@ -14,11 +14,13 @@ Do the steps in order, because the hostname you pick in step 3 is used in steps 
 
 ## 1. Install claudeplay and the backends
 
-Install claudeplay as a uv tool, from GitHub:
+Install claudeplay as a uv tool, from GitHub. This installs the latest `main`; to stay on one release, add its tag, as in `claudeplay@<tag>`:
 
 ```powershell
 uv tool install git+https://github.com/vicgarcia/claudeplay
 ```
+
+If `claudeplay` isn't found afterwards, run `uv tool update-shell` and open a new terminal.
 
 Then install whichever MCP servers you want to use, in whatever way they're distributed. The author's, for example:
 
@@ -27,7 +29,7 @@ uv tool install git+https://github.com/vicgarcia/obsidian-mcp
 uv tool install git+https://github.com/vicgarcia/pinboard-mcp
 ```
 
-Each puts its command in `~/.local/bin`: `claudeplay.exe`, `claudeplay-tray.exe`, `obsidian-mcp.exe` and so on. `config.yaml` runs the servers by those paths. A server that runs through `uvx`, such as windows-mcp, needs no install, and the config can pin its version. `uv tool upgrade --all` updates the installed tools to their latest `main`.
+Each puts its command in `~/.local/bin`: `claudeplay.exe`, `claudeplay-tray.exe`, `obsidian-mcp.exe` and so on. `config.yaml` runs the servers by those paths. A server that runs through `uvx`, such as the example's mcp-server-time, needs no install, and the config can pin its version. [Upgrading](operations.md#upgrading) covers updates.
 
 Then install cloudflared:
 
@@ -41,12 +43,12 @@ Windows shows an admin prompt for this, which can hide behind other windows. If 
 
 Make the folder `~/.claudeplay` (`CLAUDEPLAY_HOME` changes it) and copy in two files from the repo:
 
-- [config.example.yaml](../config.example.yaml) as `config.yaml`: settings, sign-in, the tunnel, and how to start each server. It holds secrets once filled in.
+- [config.example.yaml](../config.example.yaml) as `config.yaml`: settings, sign-in, the tunnel, and how to start each server. As it stands it runs one small server on this machine only, with no sign-in; the steps below fill in the rest. It holds secrets once filled in.
 - [toolkit.example.yaml](../toolkit.example.yaml) as `toolkit.yaml`: which of your servers' tools Claude sees ([how to write it](toolkit.md)). It holds no secrets, but ids in it are specific to your account.
 
-Optionally, copy [guides.example](../guides.example) as `guides`: two example guides, which tell Claude how you want particular tasks done ([how to write them](guides.md)).
+[examples/personal](../examples/personal) has the author's versions of both, for a notes vault, bookmarks and a shell, and a `guides` folder of [guides](guides.md), which tell Claude how you want particular tasks done.
 
-These stay outside the repo. Don't commit or paste `config.yaml`. To check both files at any time, with secrets masked:
+These stay outside the repo. Don't commit or paste `config.yaml`. To check both files at any time, with secrets masked and anything missing listed at the end:
 
 ```powershell
 claudeplay check
@@ -64,7 +66,7 @@ An empty record list is fine. Cloudflare warns about it, but activation depends 
 Pick a hard-to-guess hostname, which keeps scanners away from your login page:
 
 ```powershell
-python -c "import secrets; print('cp-' + secrets.token_hex(6))"
+'cp-' + (New-Guid).ToString('N').Substring(0, 12)
 ```
 
 Your hostname is that label under your domain, such as `cp-1a2b3c4d5e6f.example.net`. This guide calls it `<hostname>`.
@@ -85,7 +87,7 @@ Register it and generate a client secret. GitHub shows the secret only once.
 
 Find your numeric user id at `https://api.github.com/users/<your-login>`, in the `id` field. The allow-list matches this number, not your login name.
 
-Fill in `config.yaml`, pasting the secret straight into the file:
+In `config.yaml`, delete the `insecure_no_auth` line and uncomment the `auth` section. Fill it in, pasting the secret straight into the file:
 
 ```yaml
 auth:
@@ -106,7 +108,7 @@ cloudflared tunnel route dns claudeplay <hostname>
 
 `login` opens a browser, where you pick your domain. These commands save a certificate and the tunnel's credentials in `~/.cloudflared`. Copy the tunnel's credentials file, `<tunnel-id>.json`, into `~/.claudeplay/cloudflared`. That's the only file claudeplay needs: it runs the tunnel by its id, which doesn't use the certificate. The certificate (`cert.pem`) is needed only for admin commands such as `tunnel create`, so keep it where it is, or copy it too if you want everything in one place.
 
-Add these to `config.yaml`:
+Set these in `config.yaml`:
 
 ```yaml
 gateway:
@@ -122,7 +124,7 @@ Make sure `insecure_no_auth` is not set. The gateway refuses to run without sign
 
 Under `servers:` in `config.yaml`, give each server its `command`, `args` and `env`, and set `enabled: true` on the ones you want. Then, in `toolkit.yaml`, say which of their tools Claude should see (`expose_all: true`, or a list). A server with nothing listed in `toolkit.yaml` exposes nothing.
 
-For the servers in the example files:
+For the servers in the [personal example](../examples/personal):
 
 | Server | What it needs |
 |---|---|
@@ -137,10 +139,11 @@ Each server's `env` values go only to that server's process, and nothing secret 
 ## 7. Start it
 
 ```powershell
+claudeplay check
 claudeplay install
 ```
 
-This adds a shortcut that starts the tray at logon. To start it now, double-click `claudeplay` in your Startup folder (`shell:startup` in the Run dialog). A sparkle icon appears in the system tray, and it turns green once everything is up.
+`check` should end with `no problems found`. `install` adds a shortcut that starts the tray at logon. To start it now, double-click `claudeplay` in your Startup folder (`shell:startup` in the Run dialog). A sparkle icon appears in the system tray, and it turns green once everything is up.
 
 Check it:
 
@@ -156,23 +159,6 @@ The status should list your servers as `ok`. The `curl` should return **401 Unau
 1. In claude.ai, go to **Settings → Connectors → Add custom connector**.
 2. Enter `https://<hostname>/mcp`. **Copy connector URL** in the tray gives you this.
 3. Click **Connect** and sign in with GitHub.
-4. On your phone, open the Claude app and ask "what's today's date?".
+4. On your phone, open the Claude app and ask "what's today's date?". The answer should come from a claudeplay tool.
 
 Connectors are tied to your account, so it should also appear in the iPhone app and Claude Desktop.
-
-## Local use without a tunnel
-
-To try the gateway on this machine only, skip steps 3 to 5, and in `config.yaml` set `insecure_no_auth: true` under `gateway` and leave out `auth` and `tunnel`. This only works on 127.0.0.1. If `auth` is present, sign-in is required regardless of this setting.
-
-Claude Desktop can't reach localhost through Connectors, so add a bridge to its `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "claudeplay": {
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "mcp-remote", "http://localhost:8765/mcp"]
-    }
-  }
-}
-```

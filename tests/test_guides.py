@@ -190,7 +190,7 @@ def test_check_says_when_there_are_no_guides(tmp_path, capsys):
 # the shipped examples
 
 def test_the_example_guides_all_load():
-    found, problems = guides.load(Path(__file__).parent.parent / 'guides.example')
+    found, problems = guides.load(Path(__file__).parent.parent / 'examples' / 'personal' / 'guides')
     assert problems == ()
     assert [g.name for g in found] == ['reading-list', 'weekly-review']
     assert all(len(g.description) <= guides.LONG_DESCRIPTION for g in found)
